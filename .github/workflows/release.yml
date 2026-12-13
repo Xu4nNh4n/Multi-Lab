@@ -59,7 +59,9 @@ jobs:
           - Sửa vẽ lại bảng Anti-AFK và bổ sung chống nháy cho trang được mở sau.
           - Giữ tool trong khay khi còn game đang dùng Mutex; dừng phiên sau khi đã kết thúc các client.
           - Bỏ cách chuyển Mutex giữa hai tiến trình vì có thể làm client cũ tự đóng.
-          - Chưa hỗ trợ mỗi cửa sổ một phiên đăng nhập native riêng.
+          - Thêm cơ chế Event theo RoALT và khóa hai file đăng nhập chung để thử mở cửa sổ chưa đăng nhập.
+          - Đã thử: client thứ hai hiện Create Account / Sign In, client đầu vẫn giữ account ở Home.
+          - Chưa hỗ trợ lưu phiên native riêng hoặc tự reconnect; giữ tool chạy khi dùng cửa sổ trống.
           - CAPTCHA do người dùng tự xác minh; anti-AFK nền vẫn đang thử nghiệm.
 
           Dữ liệu tài khoản và cấu hình cá nhân không được đóng gói trong bản tải về.

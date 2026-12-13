@@ -1,6 +1,6 @@
 namespace RobloxMultiLab;
 
-internal enum GuardMode { MutexOnly, MutexAndEvent }
+internal enum GuardMode { MutexOnly, MutexAndEvent, EventNameMutex }
 internal enum RunState { Off, Waiting, Holding, Error }
 
 // All creation/disposal happens on the owning UI thread. Never opens remote handles.
@@ -32,6 +32,14 @@ internal sealed class InstanceGuard : IDisposable
         var guard = new InstanceGuard();
         try
         {
+            if (mode == GuardMode.EventNameMutex)
+            {
+                // Reserve the Event name with a Mutex, as in RoALT. No wait,
+                // ownership transfer, signalling or remote-handle mutation.
+                guard.mutex = new Mutex(false, eventName);
+                guard.Source = "EventNameReserved";
+                return guard;
+            }
             if (mode == GuardMode.MutexAndEvent)
             {
                 guard.signal = new EventWaitHandle(false, EventResetMode.ManualReset, eventName, out bool madeEvent);

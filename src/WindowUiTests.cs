@@ -55,7 +55,7 @@ internal static class WindowUiTests
         var controller = new SessionController(_ => { acquisitions++; return new Counter(); });
         using var form = new MainForm(preview: true, session: controller);
         form.Show(); Application.DoEvents();
-        Check(Descendants(form).OfType<Button>().Where(b => b.Text is "+  Thêm cửa sổ" or "Bật nhiều cửa sổ" or "Dừng phiên" or "Thử bật khi đang chơi" or "Thu nhỏ" or "Giữ 320×240" or "Bỏ giữ cỡ" or "Mở bảng Anti-AFK" or "Thử nền không focus" or "Mở anti-AFK khi rời máy" or "Mở thử nghiệm nền").All(b => !b.Enabled), "Preview exposed a mutating control.");
+        Check(Descendants(form).OfType<Button>().Where(b => b.Text is "+  Thêm cửa sổ" or "Bật nhiều cửa sổ" or "Dừng phiên" or "Thử bật khi đang chơi" or "Thu nhỏ" or "Giữ 320×240" or "Bỏ giữ cỡ" or "Mở bảng Anti-AFK" or "Thử nền không focus" or "Mở anti-AFK khi rời máy" or "Mở thử nghiệm nền" or "Mở bằng phiên đã lưu").All(b => !b.Enabled), "Preview exposed a mutating control.");
         form.HideToTray(); Application.DoEvents(); Check(!form.Visible, "Tray hide did not hide its own window.");
         form.ShowFromTray(); Application.DoEvents(); Check(form.Visible, "Tray restore did not show its own window.");
         Check(acquisitions == 0 && controller.State == RunState.Off, "Preview acquired or armed a guard.");

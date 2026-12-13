@@ -13,6 +13,7 @@ internal sealed class MainForm : Form
     readonly CpuUsageTracker cpuUsage = new();
     readonly SessionController controller;
     readonly ClientMonitor monitor;
+    readonly GuestClientSession guestSession = new();
     readonly Func<int> guardClientCount;
     readonly System.Windows.Forms.Timer timer = new() { Interval = 1200 };
     readonly System.Windows.Forms.Timer sizeKeeper = new() { Interval = 250 };
@@ -117,6 +118,7 @@ internal sealed class MainForm : Form
         };
         FormClosed += (_, _) =>
         {
+            guestSession.Dispose();
             timer.Stop(); sizeKeeper.Stop(); sizeKeeper.Dispose(); foreach (var picture in pictures.Values) picture.Dispose(); pictures.Clear();
             LabTheme.Changed -= ThemeChanged;
             limiter.Dispose(); tray.Visible = false; tray.ContextMenuStrip?.Dispose(); tray.Dispose(); tips.Dispose(); controller.Dispose(); monitor.Dispose(); timer.Dispose();
@@ -240,7 +242,7 @@ internal sealed class MainForm : Form
         var header = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
         pageTitle.SetBounds(0, 0, 580, 41); pageSubtitle.SetBounds(2, 46, 710, 25);
         var actions = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 188, Padding = new(0, 8, 0, 0) };
-        addClient.Click += (_, _) => OpenNative(); actions.Controls.Add(addClient);
+        addClient.Click += (_, _) => OpenGuest(); actions.Controls.Add(addClient);
         header.Controls.AddRange([pageTitle, pageSubtitle, actions]); contentBody.Controls.Add(header);
         header.SizeChanged += (_, _) => pageTitle.Width = pageSubtitle.Width = Math.Max(200, header.ClientSize.Width - 205);
         var host = imageHost = new WallpaperPanel { Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = LabTheme.Background }; contentBody.Controls.Add(host);
@@ -338,13 +340,13 @@ internal sealed class MainForm : Form
         panel.Controls.Add(flow);
         var appearanceCard = new LabPanel { Width = 890, Height = 690, Padding = new(0), Margin = new Padding(0, 0, 0, 18) };
         var appearancePanel = new AppearancePanel(preview, ApplyAppearance, UpdateDesktopShortcut) { Dock = DockStyle.Fill }; appearanceCard.Controls.Add(appearancePanel); flow.Controls.Add(appearanceCard);
-        var session = new LabPanel { Width = 890, Height = 240, Margin = new Padding(0, 0, 0, 18) };
+        var session = new LabPanel { Width = 890, Height = 355, Margin = new Padding(0, 0, 0, 18) };
         var title = LabTheme.Label("Phiên nhiều cửa sổ", LabTheme.Bold); title.SetBounds(18, 16, 800, 28);
         var explain = LabTheme.Label("Bật trước khi mở Roblox đầu tiên. Nếu vẫn có game đang chạy, tool sẽ chờ bạn kết thúc phiên.", LabTheme.Small, LabTheme.Muted); explain.SetBounds(18, 51, 845, 38);
         modes.DropDownStyle = ComboBoxStyle.DropDownList; modes.FlatStyle = FlatStyle.Flat; modes.BackColor = LabTheme.Raised; modes.ForeColor = LabTheme.Text;
-        modes.Items.AddRange(["Mutex · chế độ đã thử", "Mutex + Event · đối chứng"]); modes.SelectedIndex = 0; modes.SetBounds(18, 105, 320, 32); modes.AccessibleName = "Cơ chế phiên nhiều cửa sổ";
+        modes.Items.AddRange(["Mutex · chế độ cũ", "Mutex + Event · đối chứng", "RoALT · giữ tên Event bằng Mutex"]); modes.SelectedIndex = 2; modes.SetBounds(18, 105, 390, 32); modes.AccessibleName = "Cơ chế phiên nhiều cửa sổ";
         arm.SetBounds(18, 157, 185, 40); stop.SetBounds(214, 157, 132, 40); liveArm.SetBounds(359, 157, 220, 40);
-        arm.Click += (_, _) => { if (!preview) { controller.Arm(modes.SelectedIndex == 0 ? GuardMode.MutexOnly : GuardMode.MutexAndEvent); Log("ARM mode=" + controller.Mode); RefreshClients(); } };
+        arm.Click += (_, _) => { if (!preview) { controller.Arm(modes.SelectedIndex switch { 2 => GuardMode.EventNameMutex, 1 => GuardMode.MutexAndEvent, _ => GuardMode.MutexOnly }); Log("ARM mode=" + controller.Mode); RefreshClients(); } };
         stop.Click += (_, _) =>
         {
             if (preview) return;
@@ -358,6 +360,10 @@ internal sealed class MainForm : Form
         liveArm.Click += (_, _) => { if (!preview) { controller.TryHoldLive(); UpdateStatus(); } };
         var scope = LabTheme.Label("Giữ tool trong khay khi còn game. Kết thúc Roblox trước khi dừng phiên hoặc cập nhật tool.", LabTheme.Small, LabTheme.Muted); scope.SetBounds(18, 207, 845, 22);
         session.Controls.AddRange([title, explain, modes, arm, stop, liveArm, scope]); flow.Controls.Add(session);
+        var savedLogin = LabTheme.Button("Mở bằng phiên đã lưu", false, 240); savedLogin.SetBounds(18, 245, 240, 36); savedLogin.Enabled = !preview;
+        savedLogin.Click += (_, _) => { if (!preview) { if (guestSession.Active) Toast("Đang bảo vệ cửa sổ trống. Kết thúc các client trước khi dùng lại phiên đã lưu."); else OpenNative(); } };
+        var guestNote = LabTheme.Label("Thêm cửa sổ: thử mở đăng nhập trống bằng khóa dữ liệu chung. Giữ tool mở; phiên mới chưa được lưu riêng để reconnect. Khóa được gỡ khi mọi client đã đóng.", LabTheme.Small, LabTheme.Muted); guestNote.SetBounds(18, 293, 845, 48);
+        session.Controls.AddRange([savedLogin, guestNote]);
         var afk = new LabPanel { Width = 890, Height = 155, Margin = new Padding(0, 0, 0, 18) };
         var afkTitle = LabTheme.Label("Anti-AFK khi treo máy", LabTheme.Bold); afkTitle.SetBounds(18, 14, 800, 26);
         var afkText = LabTheme.Label("Chọn client ngay trong trang Anti-AFK. Chạy chung tiến trình, dùng chung biểu tượng khay; mặc định tắt.", LabTheme.Small, LabTheme.Muted); afkText.SetBounds(18, 47, 845, 40);
@@ -377,7 +383,7 @@ internal sealed class MainForm : Form
         app.Controls.AddRange([appTitle, closeToTray, positionLabel, position, appNote]); flow.Controls.Add(app);
         var info = new LabPanel { Width = 890, Height = 125 };
         var infoTitle = LabTheme.Label("Đăng nhập trực tiếp trong Roblox", LabTheme.Bold); infoTitle.SetBounds(18, 15, 820, 27);
-        var infoBody = LabTheme.Label("Kho tài khoản lưu và chép username / mật khẩu để bạn tự đăng nhập. Thêm cửa sổ ở Tổng quan mở Roblox bằng phiên có sẵn; không tự chọn acc trong kho.", LabTheme.Small, LabTheme.Muted); infoBody.SetBounds(18, 53, 845, 55);
+        var infoBody = LabTheme.Label("Kho tài khoản chỉ lưu/chép username và mật khẩu. Thêm cửa sổ thử mở đăng nhập trống; bạn tự đăng nhập trong Roblox. Chưa lưu phiên riêng hoặc tự reconnect.", LabTheme.Small, LabTheme.Muted); infoBody.SetBounds(18, 53, 845, 55);
         info.Controls.AddRange([infoTitle, infoBody]); flow.Controls.Add(info);
         foreach (Control card in flow.Controls)
         foreach (Control child in card.Controls)
@@ -460,6 +466,19 @@ internal sealed class MainForm : Form
         catch (AccountException ex) { Log("NATIVE_OPEN_REFUSED code=" + ex.Code); Toast(ex.Message); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException or System.Text.Json.JsonException or System.Xml.XmlException)
         { Log("NATIVE_OPEN_FAILED type=" + ex.GetType().Name); Toast("Chưa mở được Roblox. Xem nhật ký để kiểm tra."); }
+    }
+    void OpenGuest()
+    {
+        if (preview) return;
+        try
+        {
+            int pid = guestSession.Open(() => controller.State);
+            Log("GUEST_NATIVE_STARTED pid=" + pid + " storage=protected credentials=false guard=" + controller.Mode + " verified=false");
+            Toast("Đã khởi động client thử, chưa xác nhận màn đăng nhập. Giữ tool mở để bảo vệ dữ liệu đăng nhập chung."); RefreshClients();
+        }
+        catch (AccountException ex) { Log("GUEST_NATIVE_REFUSED code=" + ex.Code); Toast(ex.Message); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        { Log("GUEST_NATIVE_FAILED type=" + ex.GetType().Name); Toast("Chưa mở được cửa sổ trống. File đăng nhập có thể đang được client khác sử dụng; chưa xóa hay sửa file."); }
     }
     async void WindowAction(ClientCard card, ClientWindowAction action)
     {
@@ -550,6 +569,7 @@ internal sealed class MainForm : Form
         try
         {
             var rows = monitor.ScanRoblox();
+            if (!preview) guestSession.ReleaseWhenEmpty(rows.Count);
             if (!preview) controller.Tick(rows.Count);
             var performance = WindowSizing.Scan().ToDictionary(r => r.Pid);
             cpuUsage.Keep(performance.Values);
@@ -605,7 +625,7 @@ internal sealed class MainForm : Form
         liveArm.Enabled = !preview && controller.State != RunState.Holding; addClient.Enabled = !preview && controller.State == RunState.Holding;
         (status.Text, detail.Text) = preview ? ("Đang xem thử giao diện mới", "Dữ liệu client là thật. Các nút tác động tới Roblox đã được khóa trong bản xem thử.") : controller.State switch
         {
-            RunState.Holding => ("Sẵn sàng mở thêm cửa sổ", "Bấm Thêm cửa sổ rồi kiểm tra tài khoản trong Roblox. Có thể ẩn Multi Lab vào khay hệ thống."),
+            RunState.Holding => ("Sẵn sàng mở thêm cửa sổ", guestSession.Active ? "Đang khóa đăng nhập chung cho cửa sổ trống. Giữ tool chạy; chưa có phiên lưu riêng để reconnect." : "Thêm cửa sổ thử mở Roblox chưa đăng nhập. Có thể ẩn Multi Lab vào khay hệ thống."),
             RunState.Waiting => ("Đang chờ bạn kết thúc phiên game", "Tool chỉ bật phiên mới khi không còn Roblox. Bạn có thể hủy chờ trong Thiết lập."),
             RunState.Error => ("Chưa bật được phiên nhiều cửa sổ", controller.Error),
             _ => ("Đang theo dõi các client", "Vào Thiết lập để bật nhiều cửa sổ trước client đầu tiên. Giữ nguyên tool cũ nếu nó đang giữ phiên chơi.")

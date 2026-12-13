@@ -6,6 +6,9 @@ https://github.com/inspectsoftware/RoALT
 Its screenshots and source were read as references for the native WinForms
 layout and documented Windows scheduling/startup-settings techniques. RoALT
 binaries, dependencies, installer and scripts are not executed or bundled.
+The Event-name Mutex and shared-login file protection in version 0.29.0 also
+use RoALT's multi-instance implementation as a source reference. The local
+C# implementation does not read cookie contents or import RoALT's vault.
 Original reference text/images under artifacts/roalt-performance-3731c68 are
 kept for this local source study. The C# implementation is maintained here.
 
