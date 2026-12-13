@@ -55,6 +55,8 @@ jobs:
           - Quản lý và thu nhỏ cửa sổ Roblox.
           - Cấu hình CPU/Eco/RAM, theme và ảnh nền.
           - Kho tài khoản chỉ lưu/chép username và mật khẩu, không tự đăng nhập.
+          - Đã bỏ mã đăng nhập cookie/vé cũ; xác minh chữ ký Roblox Corporation trước khi mở client.
+          - Sửa vẽ lại bảng Anti-AFK và bổ sung chống nháy cho trang được mở sau.
           - CAPTCHA do người dùng tự xác minh; anti-AFK nền vẫn đang thử nghiệm.
 
           Dữ liệu tài khoản và cấu hình cá nhân không được đóng gói trong bản tải về.

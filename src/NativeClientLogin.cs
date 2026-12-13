@@ -15,6 +15,7 @@ internal static class NativeClientLogin
         using var monitor = new ClientMonitor(_ => { });
         return OpenChecked(() => monitor.ScanRoblox().Count, FindInstalledPlayer, info =>
         {
+            using var verifiedPlayer = PlayerTrust.RequireRoblox(info.FileName);
             using var process = Process.Start(info) ?? throw new AccountException("Không mở được Roblox.", "NATIVE_LOGIN_START_FAILED");
             return process.Id;
         }, guardState, beforeStart);

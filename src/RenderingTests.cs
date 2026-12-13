@@ -7,7 +7,9 @@ internal static class RenderingTests
         ("Wallpaper cache is reused across repaints and rebuilt on visual changes", CachedBackground),
         ("Resource refresh preserves existing row, selection and unchanged cells", StableRows),
         ("Buffered dropdown renders a stable themed surface and preserves keyboard selection", ComboSurface),
-        ("Startup target page is selected before first shown event", StartupPage)
+        ("Startup target page is selected before first shown event", StartupPage),
+        ("Anti-AFK list refresh performs no redraw mutation for unchanged rows and keeps checks and selection", StableAfkList),
+        ("Lazily constructed anti-AFK containers and native list receive buffering before first show", LazyAfkBuffers)
     ];
     static void Check(bool value, string why) { if (!value) throw new InvalidOperationException(why); }
     static void CachedBackground()
@@ -58,5 +60,28 @@ internal static class RenderingTests
         using var form = new MainForm(preview: true, initialPage: "settings"); bool selectedAtFirstShow = false;
         form.Shown += (_, _) => selectedAtFirstShow = Descendants(form).OfType<Label>().Any(label => label.Text == "Thiết lập" && label.Visible);
         form.Show(); Application.DoEvents(); Check(selectedAtFirstShow, "Startup page switched only after showing another page."); form.Close(); Application.DoEvents();
+    }
+    static void StableAfkList()
+    {
+        using var list = new ListView { View = View.Details, CheckBoxes = true };
+        list.Columns.Add("PID"); list.Columns.Add("State");
+        var entries = new (string Identity, string[] Values, object? Tag, Color Color, string Tooltip)[]
+            { ("1:10", ["1", "Waiting"], "first", Color.White, "") };
+        UiRendering.UpdateListRows(list, entries); var row = list.Items[0]; row.Checked = row.Selected = true;
+        int checkEvents = 0; list.ItemCheck += (_, _) => checkEvents++;
+        for (int i = 0; i < 10; i++) Check(UiRendering.UpdateListRows(list, entries) == 0, "Idle AFK tick requested redraw mutations.");
+        Check(ReferenceEquals(row, list.Items[0]) && row.Checked && row.Selected && checkEvents == 0, "Stable refresh lost row identity or checkbox/selection.");
+        Check(UiRendering.UpdateListRows(list, [("1:10", ["1", "Paused"], "latest", Color.White, "")]) == 1, "Changed status updated more than one subitem.");
+        Check(row.SubItems[1].Text == "Paused" && row.Tag as string == "latest" && row.Checked, "Status update rebuilt a checked row.");
+        UiRendering.UpdateListRows(list, [("1:20", ["1", "New session"], null, Color.White, "")]);
+        Check(!ReferenceEquals(row, list.Items[0]) && !list.Items[0].Checked, "Reused PID inherited previous AFK selection.");
+    }
+    static void LazyAfkBuffers()
+    {
+        using var panel = new AntiAfkPanel();
+        var property = typeof(Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        var controls = Descendants(panel).Prepend(panel).Where(control => control is Panel or UserControl or ListView).ToArray();
+        Check(controls.Any(control => control is ListView) && controls.All(control => (bool)property.GetValue(control)!), "Lazy AFK child windows missed buffering.");
+        Check(!panel.IsRunning, "Creating buffered UI enabled anti-AFK.");
     }
 }

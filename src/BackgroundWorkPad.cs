@@ -25,6 +25,7 @@ internal sealed class BackgroundWorkPad : Form
         timer.Tick += (_, _) => UpdatePreview(); Shown += (_, _) => { RefreshRows(); timer.Start(); typing.Focus(); };
         Resize += (_, _) => UpdatePreview(); Move += (_, _) => UpdatePreview();
         FormClosed += (_, _) => { timer.Stop(); timer.Dispose(); picture?.Dispose(); };
+        UiRendering.BufferTree(this);
     }
     void RefreshRows()
     {

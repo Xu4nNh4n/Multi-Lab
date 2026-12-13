@@ -120,6 +120,8 @@ internal sealed class AntiAfkPanel : UserControl
         var note = LabTheme.Label("Đổi trang hoặc ẩn tool vào khay vẫn chạy. Bấm Dừng để ngừng; thoát tool dừng toàn bộ anti-AFK. Mở tool lại mặc định tắt.", LabTheme.Small, LabTheme.Muted); note.Dock = DockStyle.Fill; layout.Controls.Add(note); layout.Controls.Add(journal);
         timer.Tick += (_, _) => { if (!closing && activeTick.IsCompleted) activeTick = TickAsync(); };
         Load += (_, _) => { RefreshClients(); UpdateControls(); timer.Start(); Log("AFK_PANEL_START enabled=false integrated=true"); };
+        // This page is constructed lazily after MainForm's initial BufferTree.
+        UiRendering.BufferTree(this);
     }
     internal bool SelectMode(bool useBackground)
     {
@@ -198,20 +200,17 @@ internal sealed class AntiAfkPanel : UserControl
     {
         var rows = WindowSizing.Scan(); var keys = rows.Select(r => (r.Pid, r.StartTicks)).ToHashSet();
         pauses.Keep(keys);
-        clients.BeginUpdate();
-        foreach (ListViewItem item in clients.Items.Cast<ListViewItem>().ToArray())
-        { var t = (ClientWindowTarget)item.Tag!; if (!keys.Contains((t.Pid, t.StartTicks))) { clients.Items.Remove(item); due.Remove((t.Pid, t.StartTicks)); } }
+        foreach (var key in due.Keys.Where(key => !keys.Contains(key)).ToArray()) due.Remove(key);
+        var entries = new List<(string Identity, string[] Values, object? Tag, Color Color, string Tooltip)>();
         foreach (var row in rows)
         {
             var target = ClientWindows.Capture(row); if (target == null) continue;
-            var item = clients.Items.Cast<ListViewItem>().FirstOrDefault(i => i.Tag is ClientWindowTarget t && t.Pid == row.Pid && t.StartTicks == row.StartTicks);
-            if (item == null) { item = new ListViewItem([row.Pid.ToString(), new DateTime(row.StartTicks, DateTimeKind.Utc).ToLocalTime().ToString("HH:mm:ss"), "", "Đang tắt", "Chưa chọn / chưa gửi"]) { Tag = target }; clients.Items.Add(item); }
-            item.Tag = target; item.SubItems[2].Text = ClientWindows.IsIconic(target.Window) ? "Đang thu nhỏ" : "Đang hiển thị";
-            bool paused = pauses.IsPaused(target); item.SubItems[3].Text = paused ? "Tạm dừng — chờ bạn" : enabled && due.ContainsKey((row.Pid, row.StartTicks)) ? "Theo chu kỳ" : "Đang tắt";
-            item.ForeColor = paused ? LabTheme.Amber : LabTheme.Text; item.ToolTipText = pauses.Reason(target) ?? "";
-            if (last.TryGetValue((row.Pid, row.StartTicks), out var text)) item.SubItems[4].Text = text;
+            bool paused = pauses.IsPaused(target);
+            string state = paused ? "Tạm dừng — chờ bạn" : enabled && due.ContainsKey((row.Pid, row.StartTicks)) ? "Theo chu kỳ" : "Đang tắt";
+            string result = last.TryGetValue((row.Pid, row.StartTicks), out var text) ? text : "Chưa chọn / chưa gửi";
+            entries.Add(($"{row.Pid}:{row.StartTicks}", [row.Pid.ToString(), new DateTime(row.StartTicks, DateTimeKind.Utc).ToLocalTime().ToString("HH:mm:ss"), ClientWindows.IsIconic(target.Window) ? "Đang thu nhỏ" : "Đang hiển thị", state, result], target, paused ? LabTheme.Amber : LabTheme.Text, pauses.Reason(target) ?? ""));
         }
-        clients.EndUpdate();
+        UiRendering.UpdateListRows(clients, entries);
     }
     async Task TickAsync()
     {
@@ -220,10 +219,12 @@ internal sealed class AntiAfkPanel : UserControl
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or ArgumentException) { Log("AFK_SCAN_FAILED type=" + ex.GetType().Name); return; }
         if (!enabled || cancellation == null) return;
         if (due.Count == 0) { StopAfk("Không còn client đã chọn. Chưa tự chọn client mới."); return; }
+        var selected = clients.Items.Cast<ListViewItem>().Select(i => (ClientWindowTarget)i.Tag!).Where(t =>
+            !pauses.IsPaused(t) && due.TryGetValue((t.Pid, t.StartTicks), out long next) && Environment.TickCount64 >= next).ToArray();
+        if (selected.Length == 0) return;
         busy = true; UpdateControls();
         try
         {
-            var selected = clients.Items.Cast<ListViewItem>().Select(i => (ClientWindowTarget)i.Tag!).Where(t => due.ContainsKey((t.Pid, t.StartTicks))).ToArray();
             foreach (var target in selected)
             {
                 if (!enabled || cancellation.IsCancellationRequested) break;

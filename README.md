@@ -26,6 +26,7 @@ Một vài lưu ý:
 - CAPTCHA và xác minh đăng nhập do bạn tự thực hiện.
 - Dữ liệu riêng lưu trong `%LOCALAPPDATA%\RobloxMultiLabCSharp`, không nằm trong file tải về.
 - Mã hóa Windows không bảo vệ được mật khẩu nếu máy đã có mã độc chạy cùng tài khoản Windows.
+- Từ bản 0.27.1, app đã bỏ mã đăng nhập cookie/vé cũ và kiểm tra chữ ký Roblox trước khi mở client.
 
 ## Build từ mã nguồn
 

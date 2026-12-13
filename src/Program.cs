@@ -5,6 +5,21 @@ internal static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        if (args.Length == 2 && args[0] == "--verify-installed-player")
+        {
+            try
+            {
+                string path = NativeClientLogin.FindInstalledPlayer();
+                using var lease = PlayerTrust.RequireRoblox(path);
+                File.WriteAllText(Path.GetFullPath(args[1]), System.Text.Json.JsonSerializer.Serialize(new { Verified = true, Publisher = "Roblox Corporation", Path = path }));
+                return 0;
+            }
+            catch (Exception ex) when (ex is AccountException or IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
+            {
+                File.WriteAllText(Path.GetFullPath(args[1]), System.Text.Json.JsonSerializer.Serialize(new { Verified = false, Error = ex.GetType().Name }));
+                return 1;
+            }
+        }
         if (args.Length == 2 && args[0] == "--licenses")
         {
             using var output = new StreamWriter(Path.GetFullPath(args[1]));

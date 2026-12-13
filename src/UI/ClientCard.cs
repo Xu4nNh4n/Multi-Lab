@@ -88,6 +88,8 @@ internal sealed class DwmPreview : IDisposable
     [DllImport("dwmapi.dll")] static extern int DwmUpdateThumbnailProperties(IntPtr thumbnail, ref Props properties);
     [DllImport("dwmapi.dll")] static extern int DwmUnregisterThumbnail(IntPtr thumbnail);
     IntPtr handle;
+    Rectangle lastArea;
+    bool lastVisible, placed;
     public IntPtr Source { get; }
     public bool Registered => handle != IntPtr.Zero;
     public DwmPreview(IntPtr destination, IntPtr source)
@@ -104,8 +106,9 @@ internal sealed class DwmPreview : IDisposable
             var fit = new Size((int)(source.Width * scale), (int)(source.Height * scale));
             area = new Rectangle(area.X + (area.Width - fit.Width) / 2, area.Y + (area.Height - fit.Height) / 2, fit.Width, fit.Height);
         }
+        if (placed && lastArea == area && lastVisible == visible) return;
         var props = new Props { Flags = 1 | 4 | 8 | 16, Destination = new Rect { Left = area.Left, Top = area.Top, Right = area.Right, Bottom = area.Bottom }, Opacity = 255, Visible = visible, ClientOnly = true };
-        DwmUpdateThumbnailProperties(handle, ref props);
+        if (DwmUpdateThumbnailProperties(handle, ref props) == 0) { lastArea = area; lastVisible = visible; placed = true; }
     }
     public void Dispose() { if (handle != IntPtr.Zero) DwmUnregisterThumbnail(handle); handle = IntPtr.Zero; }
 }

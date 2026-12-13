@@ -25,7 +25,7 @@ internal static class SelfTests
             ("Live guard refuses another owner immediately and never retries automatically", LiveBusy)
         };
         int failures = 0;
-        var all = tests.Concat(AccountTests.All).Concat(PerformanceTests.All).Concat(GameLibraryTests.All).Concat(NativeClientTests.All).Concat(WindowUiTests.All).Concat(AntiAfkTests.All).Concat(BackgroundAfkTests.All).Concat(AfkIntegrationTests.All).Concat(ResourceLimitTests.All).Concat(NetworkTests.All).Concat(MemoryLimitTests.All).Concat(GuardBridgeTests.All).Concat(NativeVaultTests.All).Concat(AppearanceTests.All).Concat(RenderingTests.All).ToArray();
+        var all = tests.Concat(GameInputTests.All).Concat(PerformanceTests.All).Concat(GameLibraryTests.All).Concat(NativeClientTests.All).Concat(WindowUiTests.All).Concat(AntiAfkTests.All).Concat(BackgroundAfkTests.All).Concat(AfkIntegrationTests.All).Concat(ResourceLimitTests.All).Concat(NetworkTests.All).Concat(MemoryLimitTests.All).Concat(GuardBridgeTests.All).Concat(NativeVaultTests.All).Concat(AppearanceTests.All).Concat(RenderingTests.All).ToArray();
         foreach (var test in all)
         {
             try { test.Run(); results.Add("PASS " + test.Name); }

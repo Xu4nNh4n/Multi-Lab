@@ -8,7 +8,8 @@ internal static class NativeClientTests
         ("Native login without owned guard never starts while a Roblox client exists", Existing),
         ("Native login refuses a new client or failed scan and launches only fixed app arguments", Recheck),
         ("Additional native client requires owned guard and refuses guard loss before start", Guarded),
-        ("Startup graphics preparation runs only after guard checks and cannot bypass a guard lost during preparation", Preparation)
+        ("Startup graphics preparation runs only after guard checks and cannot bypass a guard lost during preparation", Preparation),
+        ("Roblox trust gate rejects an unsigned file and a valid Microsoft signer without executing either", PlayerSignature)
     ];
     static void Existing()
     {
@@ -61,5 +62,21 @@ internal static class NativeClientTests
         try { NativeClientLogin.OpenChecked(() => 1, () => @"C:\Synthetic\RobloxPlayerBeta.exe", _ => ++started, () => state, () => { prepared++; state = RunState.Off; }); }
         catch (AccountException) { }
         Check(prepared == 1 && started == 0, "preparation bypassed a lost guard");
+    }
+    static void PlayerSignature()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "MultiLab-Unsigned-" + Guid.NewGuid().ToString("N") + ".exe");
+        File.WriteAllBytes(path, [0x4d, 0x5a, 0, 0]);
+        try
+        {
+            foreach (string candidate in new[] { path, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe") })
+            {
+                bool refused = false;
+                try { using var lease = PlayerTrust.RequireRoblox(candidate); }
+                catch (AccountException ex) { refused = ex.Code == "NATIVE_LOGIN_UNTRUSTED_PLAYER"; }
+                Check(refused, "wrong publisher or unsigned file passed the Roblox gate");
+            }
+        }
+        finally { File.Delete(path); }
     }
 }

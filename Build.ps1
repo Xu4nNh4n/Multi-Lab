@@ -20,7 +20,7 @@ try {
     if ($shortcutUpdate.ExitCode) { Write-Warning 'Desktop shortcut was not updated; use Settings > Update desktop icon.' }
     @('@echo off', ('start "" "%~dp0dist\' + $version + '-' + $hash + '\RobloxMultiLab.exe"')) | Set-Content (Join-Path $PSScriptRoot 'Run.cmd') -Encoding ASCII
     @('@echo off', ('start "" "%~dp0dist\' + $version + '-' + $hash + '\RobloxMultiLab.exe" --memory')) | Set-Content (Join-Path $PSScriptRoot 'Memory.cmd') -Encoding ASCII
-    @('@echo off', ('start "" "%~dp0dist\' + $version + '-' + $hash + '\RobloxMultiLab.exe" --login')) | Set-Content (Join-Path $PSScriptRoot 'Login.cmd') -Encoding ASCII
+    @('@echo off', ('start "" "%~dp0dist\' + $version + '-' + $hash + '\RobloxMultiLab.exe" --accounts')) | Set-Content (Join-Path $PSScriptRoot 'Accounts.cmd') -Encoding ASCII
     @('@echo off', ('start "" "%~dp0dist\' + $version + '-' + $hash + '\RobloxMultiLab.exe" --preview')) | Set-Content (Join-Path $PSScriptRoot 'Preview.cmd') -Encoding ASCII
     @('@echo off', ('start "" "%~dp0dist\' + $version + '-' + $hash + '\RobloxMultiLab.exe" --anti-afk')) | Set-Content (Join-Path $PSScriptRoot 'AntiAfk.cmd') -Encoding ASCII
     @('@echo off', ('start "" "%~dp0dist\' + $version + '-' + $hash + '\RobloxMultiLab.exe" --anti-afk-background')) | Set-Content (Join-Path $PSScriptRoot 'BackgroundAfk.cmd') -Encoding ASCII

@@ -34,7 +34,7 @@ internal sealed class GameLibraryForm : Form
         Add("Lưu game", () =>
         {
             var next = GameLibrary.Upsert(games, gameName.Text, place.Text);
-            store.Save(next); games = next; SelectedPlaceId = GameLauncher.ParsePlace(place.Text);
+            store.Save(next); games = next; SelectedPlaceId = GamePlace.Parse(place.Text);
             Reload(SelectedPlaceId); message.Text = "Đã lưu. Lưu cùng Place ID sẽ cập nhật tên game.";
         });
         Add("Bỏ khỏi danh sách", () =>

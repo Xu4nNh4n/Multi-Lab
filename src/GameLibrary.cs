@@ -42,7 +42,7 @@ internal sealed class GameLibrary(string path)
     }
     public static List<SavedGame> Upsert(IEnumerable<SavedGame> games, string name, string place)
     {
-        var game = new SavedGame(GameLauncher.ParsePlace(place), name.Trim());
+        var game = new SavedGame(GamePlace.Parse(place), name.Trim());
         var next = games.Where(g => g.PlaceId != game.PlaceId).Append(game).ToList();
         Validate(next); return next;
     }
