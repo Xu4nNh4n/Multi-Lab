@@ -2,15 +2,17 @@ namespace RobloxMultiLab;
 
 internal static class AntiAfkTests
 {
-    static readonly ClientWindowTarget Target = new(77, 1234, new IntPtr(77));
+    internal static readonly ClientWindowTarget Target = new(77, 1234, new IntPtr(77));
     static void Check(bool value, string why) { if (!value) throw new InvalidOperationException(why); }
-    sealed class Desktop : IAfkDesktop
+    internal sealed class Desktop : IAfkDesktop
     {
         public AfkInput State = new(10, 60000, true, false);
         public AfkInput Input => State;
         public IntPtr Foreground { get; set; } = new(11);
         public bool Live = true, Iconic, Refuse, RestoreRefused, UserAtFocus;
         public int Sends;
+        public Action<int>? DuringDelay;
+        public readonly List<AfkKey> Keys = [];
         public readonly List<string> Calls = [];
         public AfkFocus? CaptureFocus() => new(new IntPtr(11), 11, 11);
         public bool Valid(ClientWindowTarget target) => Live;
@@ -26,12 +28,13 @@ internal static class AntiAfkTests
             if (UserAtFocus && window == Target.Window) { State = State with { Stamp = State.Stamp + 1, IdleMs = 0 }; Foreground = new(333); }
             return Task.FromResult(true);
         }
-        public uint SendF13(ClientWindowTarget target, uint expectedInput)
+        public Task<AfkKeyPress> Press(ClientWindowTarget target, AfkKey key, uint expectedInput, CancellationToken cancellation)
         {
             Check(Foreground == target.Window && expectedInput == State.Stamp, "input reached wrong focus");
-            Sends++; Calls.Add("send"); State = State with { Stamp = State.Stamp + 1, IdleMs = 0 }; return State.Stamp;
+            cancellation.ThrowIfCancellationRequested();
+            Sends++; Keys.Add(key); Calls.Add("send"); State = State with { Stamp = State.Stamp + 1, IdleMs = 0 }; return Task.FromResult(new AfkKeyPress(State.Stamp, false));
         }
-        public Task Delay(int milliseconds, CancellationToken cancellation) { cancellation.ThrowIfCancellationRequested(); return Task.CompletedTask; }
+        public Task Delay(int milliseconds, CancellationToken cancellation) { DuringDelay?.Invoke(milliseconds); cancellation.ThrowIfCancellationRequested(); return Task.CompletedTask; }
     }
     public static readonly (string Name, Action Run)[] All =
     [
@@ -44,7 +47,7 @@ internal static class AntiAfkTests
         ("Anti-AFK reports failed focus restoration for the UI to stop", RestoreFailed),
         ("Anti-AFK cancellation before focus emits no input", Cancelled)
     ];
-    static AfkResult Run(Desktop desktop) => new AntiAfkPulse(desktop).Run(Target, CancellationToken.None).GetAwaiter().GetResult();
+    static AfkResult Run(Desktop desktop) => new AntiAfkPulse(desktop).Run(Target, CancellationToken.None, AfkProtocol.F13).GetAwaiter().GetResult();
     static void Busy()
     {
         foreach (var state in new[] { new AfkInput(1, 0, true, false), new(1, 60000, true, true), new(1, 60000, false, false) })
@@ -78,10 +81,10 @@ internal static class AntiAfkTests
     static void OwnInput()
     {
         var desktop = new Desktop(); var pulse = new AntiAfkPulse(desktop);
-        Check(pulse.Run(Target, CancellationToken.None).GetAwaiter().GetResult().Sent, "first send failed");
-        Check(pulse.Run(Target, CancellationToken.None).GetAwaiter().GetResult().Sent && desktop.Sends == 2, "own input blocked the second client");
+        Check(pulse.Run(Target, CancellationToken.None, AfkProtocol.F13).GetAwaiter().GetResult().Sent, "first send failed");
+        Check(pulse.Run(Target, CancellationToken.None, AfkProtocol.F13).GetAwaiter().GetResult().Sent && desktop.Sends == 2, "own input blocked the second client");
         desktop.State = desktop.State with { Stamp = desktop.State.Stamp + 1, IdleMs = 0 };
-        Check(!pulse.Run(Target, CancellationToken.None).GetAwaiter().GetResult().Sent && desktop.Sends == 2, "new human input was treated as own input");
+        Check(!pulse.Run(Target, CancellationToken.None, AfkProtocol.F13).GetAwaiter().GetResult().Sent && desktop.Sends == 2, "new human input was treated as own input");
     }
     static void RestoreFailed()
     {

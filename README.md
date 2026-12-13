@@ -41,6 +41,13 @@ Cookie hết hạn hoặc bị thu hồi vẫn cần người dùng đăng nhậ
 
 Một vài lưu ý:
 
+- Anti-AFK khi rời máy có ESC hai lần: cách nhau 400 ms, hoặc 5/10 giây để xem
+  menu rõ hơn. Tool chờ máy rảnh 30 giây, đổi focus ngắn rồi trả lại. Khi bạn
+  thao tác, tool nhường; nếu mới gửi một ESC thì client đó tạm dừng để bạn
+  kiểm tra menu và bấm Tiếp tục. Chọn client đang trong game, không chọn màn
+  đăng nhập hoặc CAPTCHA. Đã quan sát mở/đóng menu trên hai client ngày
+  13/12/2026; việc gửi đủ phím chưa bảo đảm chống idle trong mọi game.
+
 - Mức RAM thấp có thể làm game giật. FPS lưu trong tool chủ yếu dùng cho lần mở mới.
 - Anti-AFK không đổi focus vẫn đang thử nghiệm, chưa bảo đảm giữ phiên.
 - CAPTCHA và xác minh đăng nhập do bạn tự thực hiện.

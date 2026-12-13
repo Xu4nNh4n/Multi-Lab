@@ -7,6 +7,7 @@ internal sealed class AntiAfkPanel : UserControl
     readonly IAfkDesktop desktop = new WindowsAfkDesktop();
     readonly AntiAfkPulse pulse;
     bool background;
+    AfkProtocol foregroundProtocol = AfkProtocol.EscapeDouble;
     readonly LabComboBox mode = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 630, AccessibleName = "Chế độ anti-AFK" };
     readonly AfkClientPauses pauses = new();
     readonly LabButton pauseClient = LabTheme.Button("Tạm dừng client", false, 175), resumeClient = LabTheme.Button("Tiếp tục client", false, 175);
@@ -56,7 +57,7 @@ internal sealed class AntiAfkPanel : UserControl
         header.Controls.AddRange([heading, explanation]); layout.Controls.Add(header);
         var options = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = true };
         var modeRow = new FlowLayoutPanel { Width = 920, Height = 36 };
-        mode.Items.AddRange(["Rời máy · F13, đổi focus ngắn", "Đang làm việc · nền thử nghiệm"]);
+        mode.Items.AddRange(["Rời máy · ESC ×2 / F13, đổi focus ngắn", "Đang làm việc · nền thử nghiệm"]);
         mode.SelectedIndex = background ? 1 : 0; modeRow.Controls.Add(mode); options.Controls.Add(modeRow);
         consent.Margin = new(0, 6, 20, 8); consent.Width = 500;
         options.Controls.Add(consent);
@@ -94,10 +95,16 @@ internal sealed class AntiAfkPanel : UserControl
         {
             this.background = mode.SelectedIndex == 1; consent.Checked = false;
             consent.Text = this.background ? "Cho phép thử thông điệp nền trên client đã chọn" : "Cho phép đổi focus ngắn khi tôi không dùng máy";
-            variantRow.Visible = work.Visible = this.background; interval.Value = this.background ? 1 : 5;
+            variantRow.Visible = true; work.Visible = this.background; interval.Value = this.background ? 1 : 5;
+            variants.Items.Clear();
+            variants.Items.AddRange(this.background
+                ? ["So sánh 3 cách — F13 / Space / MouseMove", "Bàn phím F13", "Bàn phím Space", "MouseMove trong cửa sổ"]
+                : ["ESC ×2 · cách nhau 400 ms (thử nghiệm)", "F13 · đối chứng", "ESC ×2 · xem menu trong 5 giây", "ESC ×2 · xem menu trong 10 giây"]);
+            variants.SelectedIndex = 0;
+            variants.AccessibleName = this.background ? "Cách gửi nền thử nghiệm" : "Kiểu phím anti-AFK";
             heading.Text = this.background ? "Thử anti-AFK khi đang làm việc" : "Giữ phiên khi treo máy";
             Text = this.background ? "Anti-AFK nền • Roblox Multi Lab" : "Anti-AFK • Roblox Multi Lab";
-            explanation.Text = this.background ? "Chế độ đang kiểm chứng: gửi thông điệp nền, không chủ động đổi focus hoặc di chuyển chuột.\nClient lên trước sẽ tạm dừng riêng. Chưa xác nhận chống AFK thành công; không tự chuyển sang chế độ F13 thật." : "Gửi F13 lần lượt, đổi focus ngắn rồi trả lại. Chờ bạn rời chuột/bàn phím ít nhất 30 giây.\nKhi bạn làm việc tool sẽ chờ; không giữ phiên chắc chắn trong thời gian đó. Không tự rejoin hoặc giải CAPTCHA.";
+            explanation.Text = this.background ? "Chế độ đang kiểm chứng: gửi thông điệp nền, không chủ động đổi focus hoặc di chuyển chuột.\nClient lên trước sẽ tạm dừng riêng. Chưa xác nhận chống AFK thành công; không tự chuyển sang phím thật." : "ESC ×2 đổi focus ngắn rồi trả lại, chờ máy rảnh 30 giây. Chỉ chọn client đang trong game; tạm dừng khi gặp đăng nhập/CAPTCHA.\nLượt chỉ gửi được một ESC sẽ dừng riêng để bạn kiểm tra menu. Chưa tự xác nhận menu hoặc chống idle thành công.";
             status.Text = "Đang tắt. Chọn client, đánh dấu cho phép rồi bật anti-AFK.";
             FitOptions();
         }
@@ -175,11 +182,12 @@ internal sealed class AntiAfkPanel : UserControl
         var selected = clients.CheckedItems.Cast<ListViewItem>().Select(r => (ClientWindowTarget)r.Tag!).ToArray();
         if (selected.Length == 0) { status.Text = "Chọn ít nhất một client trong bảng."; return; }
         cancellation?.Dispose(); cancellation = new(); due.Clear();
+        foregroundProtocol = variants.SelectedIndex switch { 1 => AfkProtocol.F13, 2 => AfkProtocol.EscapeDoublePreview5s, 3 => AfkProtocol.EscapeDoublePreview10s, _ => AfkProtocol.EscapeDouble };
         foreach (var target in selected) due[(target.Pid, target.StartTicks)] = 0;
         assignments.Clear();
         for (int i = 0; i < selected.Length; i++) assignments[(selected[i].Pid, selected[i].StartTicks)] = BackgroundMethods.Pick(variants.SelectedIndex, i);
         focusAudit.Track(background ? selected.Select(t => t.Pid) : []);
-        enabled = true; Log($"AFK_ON mode={(background ? "BackgroundTrial" : "IdleFocus")} selected=[{string.Join(',', selected.Select(t => t.Pid))}] intervalMin={interval.Value} idleSeconds={(background ? 0 : 30)}");
+        enabled = true; Log($"AFK_ON mode={(background ? "BackgroundTrial" : "IdleFocus")} protocol={foregroundProtocol} selected=[{string.Join(',', selected.Select(t => t.Pid))}] intervalMin={interval.Value} idleSeconds={(background ? 0 : 30)}");
         status.Text = background ? "Đang thử nền. Dùng Bàn thử gõ để làm việc và xem ảnh game mà không đưa game lên trước." : "Đã bật. Chờ bạn rời chuột/bàn phím 30 giây để gửi lượt đầu."; UpdateControls();
     }
     void StopAfk(string message)
@@ -246,10 +254,12 @@ internal sealed class AntiAfkPanel : UserControl
                     if (enabled && due.ContainsKey(key)) due[key] = Environment.TickCount64 + (long)interval.Value * 60000;
                     continue;
                 }
-                var result = await pulse.Run(target, oneClient.Token);
+                var result = await pulse.Run(target, oneClient.Token, foregroundProtocol,
+                    text => { if (!closing && !IsDisposed) status.Text = $"PID {target.Pid}: {text}"; });
                 last[key] = DateTime.Now.ToString("HH:mm:ss") + " · " + result.Message;
                 status.Text = $"PID {target.Pid}: {result.Message}";
-                if (result.Sent || !result.Interrupted || result.RestoreFailed) Log($"AFK_PULSE pid={target.Pid} sent={result.Sent} interrupted={result.Interrupted} restoreFailed={result.RestoreFailed} foregroundBefore={result.ForegroundBefore} foregroundAfter={result.ForegroundAfter} wasMinimized={result.WasMinimized} message={result.Message}");
+                if (result.Sent || result.KeysSent > 0 || !result.Interrupted || result.RestoreFailed) Log($"AFK_PULSE pid={target.Pid} protocol={foregroundProtocol} sent={result.Sent} keys={result.KeysSent} needsReview={result.NeedsReview} interrupted={result.Interrupted} restoreFailed={result.RestoreFailed} foregroundBefore={result.ForegroundBefore} foregroundAfter={result.ForegroundAfter} wasMinimized={result.WasMinimized} diagnostic={result.Diagnostic} message={result.Message}");
+                if (result.NeedsReview) PauseClient(target, result.Message);
                 if (result.RestoreFailed) { StopAfk(result.Message); break; }
                 if (enabled && due.ContainsKey(key)) due[key] = Environment.TickCount64 + (result.Sent ? (long)interval.Value * 60000 : 30000);
                 if (result.Interrupted) break;

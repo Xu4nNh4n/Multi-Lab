@@ -84,6 +84,13 @@ internal static class Program
         AppShortcuts.InitializeTaskbar();
         LabTheme.LoadPreference();
         ApplicationConfiguration.Initialize();
+        if (args.Length == 1 && args[0] == "--afk-esc-trial")
+        {
+            using var trialGate = new Mutex(true, "Local\\MultiLabEscTrial-" + System.Diagnostics.Process.GetCurrentProcess().SessionId, out bool trialCreated);
+            if (!trialCreated) return 2;
+            try { Application.Run(new AfkTrialForm()); } finally { trialGate.ReleaseMutex(); }
+            return 0;
+        }
         if (args.Length == 1 && args[0] == "--preview")
         {
             Application.Run(new MainForm(preview: true));

@@ -62,6 +62,9 @@ jobs:
           - Thêm cơ chế Event theo RoALT và khóa hai file đăng nhập chung để thử mở cửa sổ chưa đăng nhập.
           - Đã thử: client thứ hai hiện Create Account / Sign In, client đầu vẫn giữ account ở Home.
           - Chưa hỗ trợ lưu phiên native riêng hoặc tự reconnect; giữ tool chạy khi dùng cửa sổ trống.
+          - Anti-AFK rời máy thêm ESC hai lần, cách nhau 400 ms hoặc 5/10 giây, có đếm chờ.
+          - Lượt bị ngắt sau ESC đầu sẽ tạm dừng riêng client; có log chi tiết để kiểm tra.
+          - Đã quan sát mở/đóng menu ESC trên hai client; không bảo đảm chống idle trong mọi game.
           - CAPTCHA do người dùng tự xác minh; anti-AFK nền vẫn đang thử nghiệm.
 
           Dữ liệu tài khoản và cấu hình cá nhân không được đóng gói trong bản tải về.
