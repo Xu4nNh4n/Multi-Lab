@@ -13,6 +13,7 @@ internal sealed class MainForm : Form
     readonly CpuUsageTracker cpuUsage = new();
     readonly SessionController controller;
     readonly ClientMonitor monitor;
+    readonly Func<int> guardClientCount;
     readonly System.Windows.Forms.Timer timer = new() { Interval = 1200 };
     readonly System.Windows.Forms.Timer sizeKeeper = new() { Interval = 250 };
     readonly NotifyIcon tray = new();
@@ -61,7 +62,7 @@ internal sealed class MainForm : Form
     readonly string initialPage;
     internal AntiAfkPanel? AfkPanel => afkPanel;
 
-    public MainForm(bool preview = false, SessionController? session = null, string initialPage = "overview")
+    public MainForm(bool preview = false, SessionController? session = null, string initialPage = "overview", Func<int>? guardClientCount = null)
     {
         this.preview = preview;
         this.initialPage = initialPage;
@@ -83,6 +84,7 @@ internal sealed class MainForm : Form
             Log("LIVE_GUARD_ACQUIRED source=" + held.Source); return held;
         });
         monitor = new ClientMonitor(Log);
+        this.guardClientCount = guardClientCount ?? (() => monitor.ScanRoblox().Count);
         BuildShell(); BuildTray(); UiRendering.BufferTree(this);
         LabTheme.Changed += ThemeChanged;
         ApplyAppearance(AppearanceStore.Current().LoadOrDefault());
@@ -94,6 +96,12 @@ internal sealed class MainForm : Form
         VisibleChanged += (_, _) => { timer.Interval = Visible && WindowState != FormWindowState.Minimized ? 1200 : 5000; UpdatePictures(); };
         FormClosing += async (_, e) =>
         {
+            if (!preview && e.CloseReason == CloseReason.UserClosing && controller.MustKeepRunning(this.guardClientCount()))
+            {
+                e.Cancel = true; exitRequested = false; HideToTray();
+                Toast("Còn Roblox đang chạy. Tool giữ phiên trong khay; kết thúc các game trước khi thoát hoặc cập nhật tool.");
+                Log("EXIT_DEFERRED reason=active_clients_guard_held"); return;
+            }
             if (!exitRequested && !preview && closeToTray.Checked && e.CloseReason == CloseReason.UserClosing)
             { e.Cancel = true; HideToTray(); return; }
             if (afkPanel != null && !afkShutdownComplete)
@@ -337,9 +345,18 @@ internal sealed class MainForm : Form
         modes.Items.AddRange(["Mutex · chế độ đã thử", "Mutex + Event · đối chứng"]); modes.SelectedIndex = 0; modes.SetBounds(18, 105, 320, 32); modes.AccessibleName = "Cơ chế phiên nhiều cửa sổ";
         arm.SetBounds(18, 157, 185, 40); stop.SetBounds(214, 157, 132, 40); liveArm.SetBounds(359, 157, 220, 40);
         arm.Click += (_, _) => { if (!preview) { controller.Arm(modes.SelectedIndex == 0 ? GuardMode.MutexOnly : GuardMode.MutexAndEvent); Log("ARM mode=" + controller.Mode); RefreshClients(); } };
-        stop.Click += (_, _) => { if (!preview) { controller.Stop(); Log("STOP"); UpdateStatus(); } };
+        stop.Click += (_, _) =>
+        {
+            if (preview) return;
+            if (!controller.TryStop(guardClientCount()))
+            {
+                Log("STOP_DEFERRED reason=active_clients_guard_held");
+                Toast("Còn Roblox đang chạy. Kết thúc các game trước khi dừng phiên để tránh làm client khác tự thoát."); return;
+            }
+            Log("STOP"); UpdateStatus();
+        };
         liveArm.Click += (_, _) => { if (!preview) { controller.TryHoldLive(); UpdateStatus(); } };
-        var scope = LabTheme.Label("Nâng cao: thử bật khi đang chơi chỉ giữ khóa nếu đang rảnh, không lấy quyền từ client khác.", LabTheme.Small, LabTheme.Muted); scope.SetBounds(18, 207, 845, 22);
+        var scope = LabTheme.Label("Giữ tool trong khay khi còn game. Kết thúc Roblox trước khi dừng phiên hoặc cập nhật tool.", LabTheme.Small, LabTheme.Muted); scope.SetBounds(18, 207, 845, 22);
         session.Controls.AddRange([title, explain, modes, arm, stop, liveArm, scope]); flow.Controls.Add(session);
         var afk = new LabPanel { Width = 890, Height = 155, Margin = new Padding(0, 0, 0, 18) };
         var afkTitle = LabTheme.Label("Anti-AFK khi treo máy", LabTheme.Bold); afkTitle.SetBounds(18, 14, 800, 26);

@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>RobloxMultiLab</AssemblyName>
-    <Version>0.27.1</Version>
+    <Version>0.27.3</Version>
     <ApplicationIcon>assets/app-logo-v1.ico</ApplicationIcon>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>

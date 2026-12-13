@@ -57,6 +57,9 @@ jobs:
           - Kho tài khoản chỉ lưu/chép username và mật khẩu, không tự đăng nhập.
           - Đã bỏ mã đăng nhập cookie/vé cũ; xác minh chữ ký Roblox Corporation trước khi mở client.
           - Sửa vẽ lại bảng Anti-AFK và bổ sung chống nháy cho trang được mở sau.
+          - Giữ tool trong khay khi còn game đang dùng Mutex; dừng phiên sau khi đã kết thúc các client.
+          - Bỏ cách chuyển Mutex giữa hai tiến trình vì có thể làm client cũ tự đóng.
+          - Chưa hỗ trợ mỗi cửa sổ một phiên đăng nhập native riêng.
           - CAPTCHA do người dùng tự xác minh; anti-AFK nền vẫn đang thử nghiệm.
 
           Dữ liệu tài khoản và cấu hình cá nhân không được đóng gói trong bản tải về.

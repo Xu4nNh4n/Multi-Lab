@@ -92,5 +92,13 @@ internal sealed class SessionController : IDisposable
     {
         guard?.Dispose(); guard = null; State = RunState.Off; Error = "";
     }
+    // A release wakes Roblox waiters; ownership cannot be handed to another
+    // process atomically while those waiters are present.
+    internal bool MustKeepRunning(int clients) => State == RunState.Holding && clients > 0;
+    internal bool TryStop(int clients)
+    {
+        if (MustKeepRunning(clients)) return false;
+        Stop(); return true;
+    }
     public void Dispose() => Stop();
 }

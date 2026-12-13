@@ -19,6 +19,12 @@ Nếu muốn thử nhiều client, bật phiên trong Thiết lập trước khi
 rồi dùng **Thêm cửa sổ**. Roblox có thể dùng lại tài khoản đang đăng nhập;
 chọn acc trong kho không tự đổi acc trong game.
 
+Khi tool đang giữ phiên nhiều cửa sổ, hãy để tool chạy trong khay cho đến khi
+kết thúc các game. Dừng hoặc cập nhật tool giữa phiên có thể làm Roblox tự đóng
+một client. Bản mới giữ tool trong khay khi vẫn còn client và đã bỏ cách chuyển
+Mutex giữa hai tiến trình. Tính năng mỗi client có phiên đăng nhập riêng chưa
+được hỗ trợ; mở thêm cửa sổ vẫn có thể dùng lại tài khoản native hiện tại.
+
 Một vài lưu ý:
 
 - Mức RAM thấp có thể làm game giật. FPS lưu trong tool chủ yếu dùng cho lần mở mới.

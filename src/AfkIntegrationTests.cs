@@ -90,7 +90,7 @@ internal static class AfkIntegrationTests
         int acquisitions = 0, releases = 0;
         using var controller = new SessionController(_ => { acquisitions++; return new Counter(() => releases++); });
         controller.Arm(GuardMode.MutexOnly); controller.Tick(0);
-        using var form = new MainForm(session: controller); form.Show(); Application.DoEvents();
+        using var form = new MainForm(session: controller, guardClientCount: () => 0); form.Show(); Application.DoEvents();
         var originalForms = Application.OpenForms.Cast<Form>().ToArray();
         form.OpenAfk(false); Application.DoEvents();
         var panel = form.AfkPanel ?? throw new InvalidOperationException("AFK panel was not created");

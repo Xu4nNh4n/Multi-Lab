@@ -5,6 +5,9 @@ internal static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        // Retired: transfer races existing Roblox waiters. Refuse before
+        // opening any synchronization object or application UI.
+        if (args.FirstOrDefault() is "--guard-bridge" or "--resume-guard") return 2;
         if (args.Length == 2 && args[0] == "--verify-installed-player")
         {
             try
@@ -33,7 +36,6 @@ internal static class Program
         }
         if (args.Length == 1 && args[0] == "--update-desktop-shortcut")
         { try { return AppShortcuts.Install(); } catch { return 1; } }
-        if (args.Length == 3 && args[0] == "--guard-bridge") return GuardBridge.Run(args[1], Path.GetFullPath(args[2]));
         if (args.Length == 5 && args[0] == "--memory-cap-probe" && int.TryParse(args[1], out int ramPid) && int.TryParse(args[2], out int ramMib) && int.TryParse(args[3], out int ramSeconds))
             return MemoryCapProbe.Run(ramPid, ramMib, ramSeconds, Path.GetFullPath(args[4]));
         if (args.Length == 3 && args[0] == "--memory-fixture")
@@ -96,7 +98,6 @@ internal static class Program
             "--memory" => AppPage.Resources,
             "--accounts" => AppPage.Accounts,
             "--settings" => AppPage.Settings,
-            "--resume-guard" => AppPage.Resources,
             _ => AppPage.Main
         };
         string instanceName = AppActivation.InstanceName;
@@ -108,25 +109,14 @@ internal static class Program
         }
         try
         {
-            using var resumed = args.Length == 2 && args[0] == "--resume-guard" ? ResumeGuard(args[1]) : null;
             string initialPage = request switch { AppPage.Resources => "resources", AppPage.Accounts => "accounts", AppPage.Settings => "settings", _ => "overview" };
-            using var form = new MainForm(session: resumed, initialPage: initialPage);
+            using var form = new MainForm(initialPage: initialPage);
             using var activation = new AppActivation(form, form.ActivatePage);
             if (request is AppPage.Afk or AppPage.BackgroundAfk) form.Shown += (_, _) => form.ActivatePage(request);
             Application.Run(form);
         }
         finally { gate.ReleaseMutex(); }
         return 0;
-    }
-    static SessionController ResumeGuard(string token)
-    {
-        bool first = true;
-        var session = new SessionController(mode => InstanceGuard.Acquire(mode, "ROBLOX_singletonMutex", "ROBLOX_singletonEvent"), () =>
-        {
-            if (!first) return InstanceGuard.AcquireAvailableMutex("ROBLOX_singletonMutex");
-            first = false; return GuardBridge.Take(token);
-        });
-        session.TryHoldLive(); return session;
     }
     sealed class NetworkProgress(System.Collections.Concurrent.ConcurrentBag<NetworkCheck> checks) : IProgress<NetworkCheck>
     { public void Report(NetworkCheck value) => checks.Add(value); }
