@@ -1,0 +1,62 @@
+name: Build Windows release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  portable:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build and verify the standalone EXE
+        shell: pwsh
+        run: ./Publish-Portable.ps1
+      - name: Export license notices and checksums
+        shell: pwsh
+        run: |
+          [xml]$project = Get-Content RobloxMultiLab.csproj -Raw
+          $version = [string]$project.Project.PropertyGroup.Version
+          $exe = Join-Path $PWD "release/$version-win-x64/RobloxMultiLab.exe"
+          $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  RobloxMultiLab.exe" | Set-Content release/SHA256SUMS.txt -Encoding ASCII
+          $noticePath = Join-Path $PWD 'release/LICENSES.txt'
+          $noticeExport = Start-Process -FilePath $exe -ArgumentList @('--licenses', ('"' + $noticePath + '"')) -WindowStyle Hidden -Wait -PassThru
+          if ($noticeExport.ExitCode) { throw 'License export failed' }
+          "RELEASE_VERSION=$version" >> $env:GITHUB_ENV
+          "RELEASE_EXE=$exe" >> $env:GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Multi-Lab-Windows-x64
+          path: |
+            release/*-win-x64/RobloxMultiLab.exe
+            release/SHA256SUMS.txt
+            release/LICENSES.txt
+            artifacts/portable-self-tests-*.txt
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          @'
+          Bản portable cho Windows 64-bit. Tải RobloxMultiLab.exe về rồi mở, không cần cài .NET riêng.
+
+          - Quản lý và thu nhỏ cửa sổ Roblox.
+          - Cấu hình CPU/Eco/RAM, theme và ảnh nền.
+          - Kho tài khoản chỉ lưu/chép username và mật khẩu, không tự đăng nhập.
+          - CAPTCHA do người dùng tự xác minh; anti-AFK nền vẫn đang thử nghiệm.
+
+          Dữ liệu tài khoản và cấu hình cá nhân không được đóng gói trong bản tải về.
+          '@ | Set-Content release/notes.md -Encoding UTF8
+          gh release create "${{ github.ref_name }}" "$env:RELEASE_EXE" release/SHA256SUMS.txt release/LICENSES.txt --verify-tag --title "Multi Lab $env:RELEASE_VERSION" --notes-file release/notes.md

@@ -1,0 +1,15 @@
+bin/
+obj/
+dist/
+release/
+artifacts/
+/*.cmd
+.vs/
+*.user
+*.suo
+*.log
+*.dat
+*.pfx
+*.p12
+.env
+.env.*

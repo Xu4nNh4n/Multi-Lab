@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>RobloxMultiLab</AssemblyName>
+    <Version>0.27.0</Version>
+    <ApplicationIcon>assets/app-logo-v1.ico</ApplicationIcon>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="src/WebDnsRepair.ps1" LogicalName="RobloxMultiLab.WebDnsRepair.ps1" />
+    <EmbeddedResource Include="assets/app-logo-v1.png" LogicalName="RobloxMultiLab.Logo.png" />
+    <EmbeddedResource Include="assets/app-logo-v1.ico" LogicalName="RobloxMultiLab.Logo.ico" />
+    <EmbeddedResource Include="assets/theme-anime-v1.jpg" LogicalName="RobloxMultiLab.Wallpaper.jpg" />
+    <EmbeddedResource Include="THIRD-PARTY-NOTICES.md" LogicalName="RobloxMultiLab.Notices.Source.txt" />
+    <EmbeddedResource Include="assets/notices/*.txt" LogicalName="RobloxMultiLab.Notices.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
