@@ -9,17 +9,38 @@ Tool nhỏ bằng C# WinForms để quản lý cửa sổ Roblox trên Windows.
 Tải **RobloxMultiLab.exe** ở [Releases](https://github.com/Xu4nNh4n/Multi-Lab/releases/latest).
 Bản dành cho Windows 64-bit, không cần cài .NET riêng. Tải về rồi mở file exe.
 
-- **Tổng quan:** xem các client, hiện hoặc thu nhỏ cửa sổ.
+- **Tổng quan:** xem các client, hiện, thu nhỏ hoặc đóng từng cửa sổ trong menu `…`.
+  **Đóng client này** kết thúc hẳn tiến trình được chọn, kể cả khi Roblox đang
+  ẩn dưới khay. **Đóng tất cả client** kết thúc các tiến trình client trong phiên
+  Windows hiện tại, có xác nhận trước khi thực hiện; các game sẽ thoát ngay.
 - **Hiệu năng:** chọn cấu hình CPU, Eco và RAM cho client.
-- **Kho tài khoản:** lưu thông tin có mã hóa và chép username/mật khẩu để tự đăng nhập.
-- **Thiết lập:** đổi theme, ảnh nền, logo và icon.
+- **Kho tài khoản:** **Thêm tài khoản** bằng cookie của chính bạn.
+  Tự dán `.ROBLOSECURITY` của bạn để kiểm tra account và lưu bằng mã hóa Windows DPAPI.
+  Chọn account rồi bấm **Đăng nhập** khi cần; mở tool hoặc chọn acc không tự mở game.
+  **Đăng nhập tất cả** xử lý lần lượt các acc trong kho, có tiến trình và nút hủy hàng đợi.
+  Có thể lưu game riêng và cập nhật cookie hết hạn. Avatar lấy từ Roblox, không gửi cookie khi tải ảnh.
+  Kho username/mật khẩu cũ được giữ trên máy, không còn hiện trong giao diện.
+  Tool không hiện lại, xuất cookie hoặc ghi cookie/vé vào log.
+  Vé ngắn hạn được truyền cho client chính thức; chương trình cùng quyền Windows
+  vẫn có thể đọc bộ nhớ hoặc dòng lệnh. Roblox có thể yêu cầu xác minh hoặc từ chối phiên.
+  Luồng cookie vẫn cần bạn kiểm tra đúng account trong client; chưa xác nhận độ ổn định dài hạn.
+  Trước khi xin vé, tool kiểm tra bản Roblox kênh chính thức đã cài để tránh mở
+  nhầm bản beta rồi kích hoạt installer. Nếu thiếu bản phù hợp hoặc installer
+  đang chạy, hàng đợi dừng và báo lý do. Mỗi client được theo dõi ít nhất 20 giây
+  trước account kế tiếp; cửa sổ ổn định chưa xác nhận đăng nhập hay vào game.
+- **Thiết lập:** đổi sáng/tối, ảnh nền, logo, icon; có nút dùng nhanh giao diện **Than chì**.
+  Có thể bật/tắt hiệu ứng, chọn mức **Nhẹ / Cân bằng / Nhiều hiệu ứng**:
+  hover, gợn sáng khi nhấn, đổi trạng thái sidebar, ánh sáng logo, ngôi sao nhỏ,
+  chuyển tiêu đề khi đổi trang và viền sáng thẻ client. Hiệu ứng tự nghỉ khi tool không được chọn, thu nhỏ hoặc ẩn
+  vào khay; cũng tôn trọng lựa chọn giảm chuyển động của Windows.
 - **Anti-AFK:** chạy trong tool, mặc định tắt và cần bạn chủ động bật.
 
-Nếu muốn thử nhiều client, bật phiên trong Thiết lập trước khi mở Roblox đầu tiên,
-rồi dùng **Thêm cửa sổ**. Chế độ mặc định giữ chỗ tên Event bằng Mutex;
+Phiên nhiều cửa sổ tự bật khi mở tool, trước Roblox đầu tiên. Nếu game có trước
+tool, phiên sẽ chờ đến khi các client kết thúc, không tự đóng game. Hai chế độ
+Mutex cũ đã bỏ khỏi giao diện. Chế độ còn lại giữ chỗ tên Event bằng Mutex;
 nút Thêm cửa sổ khóa hai file đăng nhập chung để thử mở
-Roblox ở màn hình chưa đăng nhập. Bạn tự đăng nhập trong Roblox; chọn acc trong
-kho chỉ hỗ trợ sao chép thông tin. Muốn mở bằng phiên native đang lưu, dùng
+Roblox ở màn hình chưa đăng nhập. Bạn tự đăng nhập trong Roblox, hoặc chọn acc
+trong kho cookie. Muốn mở bằng phiên native đang lưu, dùng
 **Mở bằng phiên đã lưu** trước khi mở cửa sổ trống.
 
 Thử trực tiếp ngày 13/12/2026 trên Roblox 0.750.0.7502041: client đầu vẫn ở
@@ -61,11 +82,19 @@ Một vài lưu ý:
 - CAPTCHA và xác minh đăng nhập do bạn tự thực hiện.
 - Dữ liệu riêng lưu trong `%LOCALAPPDATA%\RobloxMultiLabCSharp`, không nằm trong file tải về.
 - Mã hóa Windows không bảo vệ được mật khẩu nếu máy đã có mã độc chạy cùng tài khoản Windows.
-- Từ bản 0.27.1, app đã bỏ mã đăng nhập cookie/vé cũ và kiểm tra chữ ký Roblox trước khi mở client.
+- Luồng cookie hiện tại được viết lại từ các bản thử 0.32–0.33; tool kiểm tra chữ ký Roblox trước khi mở client.
 
 ## Build từ mã nguồn
 
 Cần Windows và .NET 10 SDK.
+
+Source chia thành `Presentation` (giao diện), `Application` (nghiệp vụ) và
+`Infrastructure` (Roblox API, lưu trữ, Windows). Kiểm thử nằm trong `tests/`.
+Xem [kiến trúc source](docs/ARCHITECTURE.md) và [cây thư mục](docs/FOLDER-TREE.txt).
+
+Từ bản thử 0.33.1-local, account từng bị từ chối có thể dùng **Kiểm tra phiên**
+để xác minh lại trên kết nối hiện tại. Tool không tự coi yêu cầu xác minh là
+cookie hết hạn. Nút kiểm tra không mở game hoặc đổi mạng.
 
 ```powershell
 .\Build.ps1

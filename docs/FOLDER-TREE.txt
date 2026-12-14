@@ -1,0 +1,183 @@
+roblox-multi-winforms/
+├── src/
+│   ├── Application/
+│   │   ├── Accounts/
+│   │   │   ├── Contracts/
+│   │   │   │   └── AccountContracts.cs
+│   │   │   ├── Models/
+│   │   │   │   ├── AuthenticationModels.cs
+│   │   │   │   ├── CookieAccount.cs
+│   │   │   │   └── NativeAccount.cs
+│   │   │   └── Services/
+│   │   │       ├── CookieBatchLogin.cs
+│   │   │       └── SavedCookieLogin.cs
+│   │   ├── Appearance/
+│   │   │   └── AppearanceSettings.cs
+│   │   ├── Automation/
+│   │   │   ├── AntiAfk/
+│   │   │   │   ├── AfkClientPauses.cs
+│   │   │   │   ├── AntiAfkPulse.cs
+│   │   │   │   ├── BackgroundAfkPulse.cs
+│   │   │   │   └── HeldAfkKey.cs
+│   │   │   └── AutoClick/
+│   │   │       └── ClickSequence.cs
+│   │   ├── Clients/
+│   │   │   ├── ClientCloseResult.cs
+│   │   │   ├── ClientProcessTarget.cs
+│   │   │   ├── ClientRow.cs
+│   │   │   ├── ClientStartup.cs
+│   │   │   └── ClientWindowTarget.cs
+│   │   ├── Common/
+│   │   │   └── AccountException.cs
+│   │   ├── Games/
+│   │   │   ├── GamePlace.cs
+│   │   │   └── SavedGame.cs
+│   │   ├── Networking/
+│   │   │   └── NetworkModels.cs
+│   │   ├── Performance/
+│   │   │   ├── AllClientPerformance.cs
+│   │   │   ├── LightSettings.cs
+│   │   │   ├── MemoryBudgetPolicy.cs
+│   │   │   ├── PerformancePresets.cs
+│   │   │   ├── PerformanceRow.cs
+│   │   │   ├── ProcessMemoryReading.cs
+│   │   │   └── ResourceLimitOptions.cs
+│   │   └── Sessions/
+│   │       ├── SessionController.cs
+│   │       └── SessionState.cs
+│   ├── Infrastructure/
+│   │   ├── Diagnostics/
+│   │   │   ├── GamepadProbe.cs
+│   │   │   └── MemoryCapProbe.cs
+│   │   ├── Graphics/
+│   │   │   └── AppearanceImages.cs
+│   │   ├── Networking/
+│   │   │   ├── NetworkProbe.cs
+│   │   │   ├── WebDnsRepair.cs
+│   │   │   └── WebDnsRepair.ps1
+│   │   ├── Roblox/
+│   │   │   ├── AccountAvatars.cs
+│   │   │   ├── CookieImportClient.cs
+│   │   │   ├── CookieTicketLaunch.cs
+│   │   │   ├── NativeClientLogin.cs
+│   │   │   ├── PlayerTrust.cs
+│   │   │   ├── RobloxLaunchPreflight.cs
+│   │   │   └── SharedLoginProtection.cs
+│   │   ├── Storage/
+│   │   │   ├── Accounts/
+│   │   │   │   └── CookieAccountVault.cs
+│   │   │   ├── Appearance/
+│   │   │   │   └── AppearanceStore.cs
+│   │   │   ├── Automation/
+│   │   │   │   └── ClickPlanStore.cs
+│   │   │   ├── Games/
+│   │   │   │   ├── GameLibrary.cs
+│   │   │   │   └── LastPlaceStore.cs
+│   │   │   ├── Legacy/
+│   │   │   │   └── NativeAccountVault.cs
+│   │   │   └── Performance/
+│   │   │       └── GraphicsSettings.cs
+│   │   └── Windows/
+│   │       ├── Clients/
+│   │       │   ├── ClientClosing.cs
+│   │       │   ├── ClientMonitor.cs
+│   │       │   ├── ClientWindows.cs
+│   │       │   ├── DwmPreview.cs
+│   │       │   ├── NativeMethods.cs
+│   │       │   └── WindowsStartupProbe.cs
+│   │       ├── Input/
+│   │       │   ├── ClickHotkeys.cs
+│   │       │   ├── WindowsAfkDesktop.cs
+│   │       │   ├── WindowsBackgroundDesktop.cs
+│   │       │   └── WindowsClickDesktop.cs
+│   │       ├── Performance/
+│   │       │   ├── ClientMemoryLimits.cs
+│   │       │   ├── ClientResourceLimits.cs
+│   │       │   ├── CpuUsageTracker.cs
+│   │       │   ├── ProcessMemoryMetrics.cs
+│   │       │   └── WindowSizing.cs
+│   │       ├── Sessions/
+│   │       │   └── InstanceGuard.cs
+│   │       └── Shell/
+│   │           └── AppShortcuts.cs
+│   ├── Presentation/
+│   │   ├── Controls/
+│   │   │   ├── ClientCard.cs
+│   │   │   ├── DecorativeEffects.cs
+│   │   │   ├── CookieAccountList.cs
+│   │   │   ├── LabCheckBox.cs
+│   │   │   ├── LabComboBox.cs
+│   │   │   ├── LabContextMenu.cs
+│   │   │   ├── LabNumericUpDown.cs
+│   │   │   ├── PresetCard.cs
+│   │   │   ├── UiMotion.cs
+│   │   │   ├── UiRendering.cs
+│   │   │   └── WallpaperPanel.cs
+│   │   ├── Forms/
+│   │   │   ├── AfkTrialForm.cs
+│   │   │   ├── BackgroundWorkPad.cs
+│   │   │   ├── CookieImportForm.cs
+│   │   │   ├── GameLibraryForm.cs
+│   │   │   ├── MainForm.cs
+│   │   │   └── MemoryForm.cs
+│   │   ├── Legacy/
+│   │   │   └── NativeAccountsPanel.cs
+│   │   ├── Pages/
+│   │   │   ├── AntiAfkPanel.cs
+│   │   │   ├── AppearancePanel.cs
+│   │   │   ├── AutoClickPanel.cs
+│   │   │   ├── ConnectionPanel.cs
+│   │   │   ├── CookieAccountsPanel.cs
+│   │   │   └── ResourceToolsPanel.cs
+│   │   ├── Startup/
+│   │   │   └── AppActivation.cs
+│   │   └── Theming/
+│   │       └── LabTheme.cs
+│   └── Program.cs
+├── tests/
+│   ├── Accounts/
+│   │   ├── AccountWorkflowTests.cs
+│   │   ├── CookieImportTests.cs
+│   │   └── CookieVaultTests.cs
+│   ├── Appearance/
+│   │   ├── AppearanceTests.cs
+│   │   └── RenderingTests.cs
+│   ├── Automation/
+│   │   ├── AfkIntegrationTests.cs
+│   │   ├── AntiAfkTests.cs
+│   │   ├── AutoClickTests.cs
+│   │   ├── BackgroundAfkTests.cs
+│   │   └── EscAfkTests.cs
+│   ├── Clients/
+│   │   ├── ClientClosingTests.cs
+│   │   ├── ClientStartupTests.cs
+│   │   ├── NativeClientTests.cs
+│   │   └── WindowUiTests.cs
+│   ├── Games/
+│   │   ├── GameInputTests.cs
+│   │   └── GameLibraryTests.cs
+│   ├── Legacy/
+│   │   └── NativeVaultTests.cs
+│   ├── Networking/
+│   │   └── NetworkTests.cs
+│   ├── Performance/
+│   │   ├── MemoryLimitTests.cs
+│   │   ├── PerformanceTests.cs
+│   │   └── ResourceLimitTests.cs
+│   ├── Sessions/
+│   │   ├── GuardLifetimeTests.cs
+│   │   └── GuestSessionTests.cs
+│   └── SelfTests.cs
+├── tools/
+│   └── ArchitectureCheck/
+│       └── ArchitectureCheck.csproj
+├── assets/
+├── docs/
+├── Properties/
+├── .github/
+├── RobloxMultiLab.csproj
+├── NuGet.Config
+├── Build.ps1
+├── Publish-Portable.ps1
+├── README.md
+└── THIRD-PARTY-NOTICES.md

@@ -13,3 +13,16 @@ artifacts/
 *.p12
 .env
 .env.*
+
+# Local investigation notes and private application data never belong in source.
+/ACCOUNT-LOGIN.md
+/ANTI-AFK.md
+/BACKGROUND-AFK.md
+/MEMORY.md
+/docs/LAUNCHING.md
+/assets/app-logo-v1.prompt.txt
+**/accounts.json
+**/cookie-accounts.json
+**/cookies.json
+**/appearance.json
+**/graphics-undo.json

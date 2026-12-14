@@ -8,6 +8,21 @@ internal static class Program
         // Retired: transfer races existing Roblox waiters. Refuse before
         // opening any synchronization object or application UI.
         if (args.FirstOrDefault() is "--guard-bridge" or "--resume-guard") return 2;
+        if (args.Length == 2 && args[0] == "--launch-installation-check")
+        {
+            try
+            {
+                var chosen = RobloxLaunchPreflight.Resolve(CancellationToken.None).GetAwaiter().GetResult();
+                using var lease = PlayerTrust.RequireRoblox(chosen.Path);
+                File.WriteAllText(Path.GetFullPath(args[1]), System.Text.Json.JsonSerializer.Serialize(new { Ready = true, Production = true, chosen.Version, chosen.Path, Launched = false }));
+                return 0;
+            }
+            catch (Exception ex) when (ex is AccountException or IOException or UnauthorizedAccessException)
+            {
+                File.WriteAllText(Path.GetFullPath(args[1]), System.Text.Json.JsonSerializer.Serialize(new { Ready = false, Code = (ex as AccountException)?.Code ?? ex.GetType().Name, Launched = false }));
+                return 1;
+            }
+        }
         if (args.Length == 2 && args[0] == "--verify-installed-player")
         {
             try
@@ -127,7 +142,7 @@ internal static class Program
         try
         {
             string initialPage = request switch { AppPage.AutoClick => "click", AppPage.Resources => "resources", AppPage.Accounts => "accounts", AppPage.Settings => "settings", _ => "overview" };
-            using var form = new MainForm(initialPage: initialPage);
+            using var form = new MainForm(initialPage: initialPage, autoSession: true);
             using var activation = new AppActivation(form, form.ActivatePage);
             if (request is AppPage.Afk or AppPage.BackgroundAfk) form.Shown += (_, _) => form.ActivatePage(request);
             Application.Run(form);

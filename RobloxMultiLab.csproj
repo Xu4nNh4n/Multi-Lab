@@ -7,12 +7,15 @@
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>RobloxMultiLab</AssemblyName>
-    <Version>0.31.0</Version>
+    <Version>0.34.0</Version>
     <ApplicationIcon>assets/app-logo-v1.ico</ApplicationIcon>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="src/WebDnsRepair.ps1" LogicalName="RobloxMultiLab.WebDnsRepair.ps1" />
+    <Compile Include="src/**/*.cs" />
+    <Compile Include="tests/**/*.cs" />
+    <EmbeddedResource Include="src/Infrastructure/Networking/WebDnsRepair.ps1" LogicalName="RobloxMultiLab.WebDnsRepair.ps1" />
     <EmbeddedResource Include="assets/app-logo-v1.png" LogicalName="RobloxMultiLab.Logo.png" />
     <EmbeddedResource Include="assets/app-logo-v1.ico" LogicalName="RobloxMultiLab.Logo.ico" />
     <EmbeddedResource Include="assets/theme-anime-v1.jpg" LogicalName="RobloxMultiLab.Wallpaper.jpg" />

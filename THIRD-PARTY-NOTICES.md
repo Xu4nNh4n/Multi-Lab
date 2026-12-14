@@ -8,7 +8,10 @@ layout and documented Windows scheduling/startup-settings techniques. RoALT
 binaries, dependencies, installer and scripts are not executed or bundled.
 The Event-name Mutex and shared-login file protection in version 0.29.0 also
 use RoALT's multi-instance implementation as a source reference. The local
-C# implementation does not read cookie contents or import RoALT's vault.
+C# implementation does not read or import RoALT's vault. The explicit cookie
+vault added locally in 0.32 is independent and only stores cookies pasted by
+the user. Version 0.33 also references the upstream dashboard spacing, card
+hierarchy and theme states; its native controls are implemented in this repo.
 Original reference text/images under artifacts/roalt-performance-3731c68 are
 kept for this local source study. The C# implementation is maintained here.
 

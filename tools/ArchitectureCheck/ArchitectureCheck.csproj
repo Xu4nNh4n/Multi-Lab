@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AssemblyName>MultiLab.Application.ArchitectureCheck</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Business code must compile without WinForms, Infrastructure or tests. -->
+    <Compile Include="../../src/Application/**/*.cs" />
+    <Using Include="System.Drawing" />
+  </ItemGroup>
+</Project>
