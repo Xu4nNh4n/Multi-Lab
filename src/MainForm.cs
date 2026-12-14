@@ -51,6 +51,7 @@ internal sealed class MainForm : Form
     bool exitRequested;
     bool shutdownPending, afkShutdownComplete;
     AntiAfkPanel? afkPanel;
+    AutoClickPanel? autoClickPanel;
     NativeAccountsPanel? nativeAccounts;
     TableLayoutPanel? shellLayout, contentBody;
     WallpaperPanel? sidebarHost, imageHost;
@@ -105,12 +106,13 @@ internal sealed class MainForm : Form
             }
             if (!exitRequested && !preview && closeToTray.Checked && e.CloseReason == CloseReason.UserClosing)
             { e.Cancel = true; HideToTray(); return; }
-            if (afkPanel != null && !afkShutdownComplete)
+            if ((afkPanel != null || autoClickPanel != null) && !afkShutdownComplete)
             {
                 e.Cancel = true;
                 if (shutdownPending) return;
                 shutdownPending = true; Enabled = false;
-                await afkPanel.ShutdownAsync();
+                if (afkPanel != null) await afkPanel.ShutdownAsync();
+                if (autoClickPanel != null) await autoClickPanel.ShutdownAsync();
                 afkShutdownComplete = true;
                 // Re-enter closing after the first FormClosing event has returned.
                 BeginInvoke(() => Close());
@@ -216,8 +218,8 @@ internal sealed class MainForm : Form
         var tagline = LabTheme.Label("Quản lý cửa sổ Roblox", LabTheme.Small, LabTheme.Muted); tagline.SetBounds(24, 75, 175, 24);
         var section = LabTheme.Label("KHÔNG GIAN LÀM VIỆC", new Font("Segoe UI", 8), LabTheme.Muted); section.SetBounds(24, 128, 180, 22);
         sidebarHost.Controls.AddRange([brandPicture, brand, tagline, section]);
-        string[] keys = ["overview", "accounts", "resources", "afk", "connection", "settings", "logs"];
-        string[] names = ["Tổng quan", "Kho tài khoản", "Hiệu năng", "Anti-AFK", "Kết nối / CAPTCHA", "Thiết lập", "Nhật ký"];
+        string[] keys = ["overview", "accounts", "resources", "afk", "click", "connection", "settings", "logs"];
+        string[] names = ["Tổng quan", "Kho tài khoản", "Hiệu năng", "Anti-AFK", "Auto Click", "Kết nối / CAPTCHA", "Thiết lập", "Nhật ký"];
         for (int i = 0; i < keys.Length; i++)
         {
             string key = keys[i]; var button = LabTheme.Button(names[i], false, 184);
@@ -248,6 +250,7 @@ internal sealed class MainForm : Form
         var host = imageHost = new WallpaperPanel { Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = LabTheme.Background }; contentBody.Controls.Add(host);
         pages.Add("overview", BuildOverview()); pages.Add("resources", BuildResources()); pages.Add("afk", BuildAntiAfk());
         pages.Add("settings", BuildSettings()); pages.Add("logs", BuildLogs());
+        pages.Add("click", new Panel());
         var connection = new Panel(); connection.Controls.Add(new ConnectionPanel(preview, Log)); pages.Add("connection", connection);
         var accountPage = new Panel(); nativeAccounts = new NativeAccountsPanel(preview); accountPage.Controls.Add(nativeAccounts); pages.Add("accounts", accountPage);
         foreach (var page in pages.Values) { page.Visible = false; page.Dock = DockStyle.Fill; TransparentLayouts(page); host.Controls.Add(page); }
@@ -311,8 +314,16 @@ internal sealed class MainForm : Form
     {
         if (preview || afkPanel != null) return;
         afkPanel = new AntiAfkPanel(); afkPanel.HideRequested += HideToTray;
+        afkPanel.Starting += () => autoClickPanel?.StopFromHost();
         pages["afk"].Controls.Add(afkPanel);
         Log("AFK_INTEGRATED pid=" + Environment.ProcessId);
+    }
+    void EnsureClick()
+    {
+        if (autoClickPanel != null) return;
+        autoClickPanel = new AutoClickPanel(preview); autoClickPanel.Starting += () => afkPanel?.StopFromHost();
+        pages["click"].Controls.Add(autoClickPanel);
+        Log("AUTO_CLICK_INTEGRATED pid=" + Environment.ProcessId);
     }
     Panel BuildResources()
     {
@@ -414,6 +425,8 @@ internal sealed class MainForm : Form
         var menu = new LabContextMenu(); menu.Items.Add("Mở Multi Lab", null, (_, _) => ShowFromTray());
         var afkItem = menu.Items.Add("Mở Anti-AFK", null, (_, _) => OpenAfk()); afkItem.Enabled = !preview;
         var afkStop = menu.Items.Add("Dừng Anti-AFK", null, (_, _) => afkPanel?.StopFromHost()); afkStop.Enabled = !preview;
+        menu.Items.Add("Mở Auto Click", null, (_, _) => { ShowFromTray(); ShowPage("click"); });
+        var clickStop = menu.Items.Add("Dừng Auto Click · F9", null, (_, _) => autoClickPanel?.StopFromHost()); clickStop.Enabled = !preview;
         menu.Items.Add("Làm mới danh sách", null, (_, _) => RefreshClients()); menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Thoát tool", null, (_, _) => RequestExit());
         tray.Icon = SystemIcons.Application; tray.ContextMenuStrip = menu; tray.Text = "Roblox Multi Lab"; tray.Visible = true;
@@ -426,11 +439,12 @@ internal sealed class MainForm : Form
     {
         if (shutdownPending) return;
         if (page is AppPage.Afk or AppPage.BackgroundAfk) OpenAfk(page == AppPage.BackgroundAfk);
-        else { ShowFromTray(); ShowPage(page == AppPage.Resources ? "resources" : page == AppPage.Accounts ? "accounts" : page == AppPage.Settings ? "settings" : "overview"); }
+        else { ShowFromTray(); ShowPage(page == AppPage.AutoClick ? "click" : page == AppPage.Resources ? "resources" : page == AppPage.Accounts ? "accounts" : page == AppPage.Settings ? "settings" : "overview"); }
     }
     void ShowPage(string name)
     {
         if (name == "afk") EnsureAfk();
+        if (name == "click") EnsureClick();
         if (name == "accounts") nativeAccounts?.Reload();
         currentPage = name;
         addClient.Visible = name != "accounts";
@@ -447,6 +461,7 @@ internal sealed class MainForm : Form
             "resources" => ("Hiệu năng & tối ưu", "Chọn một cấu hình để áp dụng cho tất cả client, gồm MAIN"),
             "accounts" => ("Kho tài khoản", "Lưu cục bộ có mã hóa · chép username / mật khẩu"),
             "afk" => ("Anti-AFK", "Chạy trong tool · một tiến trình · một biểu tượng khay"),
+            "click" => ("Auto Click", "Bấm theo thứ tự điểm đã chọn · dùng chuột thật · F9 để dừng"),
             "connection" => ("Kết nối & CAPTCHA", "Kiểm tra và hỗ trợ DNS ngay trong tool · giữ IP hiện tại"),
             "settings" => ("Thiết lập", "Phiên nhiều cửa sổ và hành vi của tool"),
             "logs" => ("Nhật ký", "Trạng thái ứng dụng được lưu trên máy này"),

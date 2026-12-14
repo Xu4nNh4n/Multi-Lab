@@ -63,6 +63,8 @@ jobs:
           - Đã thử: client thứ hai hiện Create Account / Sign In, client đầu vẫn giữ account ở Home.
           - Chưa hỗ trợ lưu phiên native riêng hoặc tự reconnect; giữ tool chạy khi dùng cửa sổ trống.
           - Anti-AFK rời máy thêm ESC hai lần, cách nhau 400 ms hoặc 5/10 giây, có đếm chờ.
+          - Auto Click có trang sidebar riêng: ghi nhiều điểm bằng F6, F7 kết thúc chọn, F8 chạy/dừng, F9 dừng khẩn cấp.
+          - Sửa thứ tự, thời gian chờ, số vòng; lưu danh sách cục bộ. Dùng chuột thật và không tự chạy khi mở tool.
           - Lượt bị ngắt sau ESC đầu sẽ tạm dừng riêng client; có log chi tiết để kiểm tra.
           - Đã quan sát mở/đóng menu ESC trên hai client; không bảo đảm chống idle trong mọi game.
           - CAPTCHA do người dùng tự xác minh; anti-AFK nền vẫn đang thử nghiệm.

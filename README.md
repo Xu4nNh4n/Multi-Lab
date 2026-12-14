@@ -41,6 +41,14 @@ Cookie hết hạn hoặc bị thu hồi vẫn cần người dùng đăng nhậ
 
 Một vài lưu ý:
 
+- **Auto Click** có trang riêng trên sidebar. Bấm **Chọn điểm**, đưa chuột tới
+  từng vị trí và nhấn **F6** để ghi; **F7** kết thúc chọn. Sửa tọa độ, thời gian
+  chờ, đổi thứ tự rồi nhấn **F8** để chạy/dừng; **F9** dừng khẩn cấp cả khi
+  tool thu nhỏ. Số vòng `0` chạy liên tục. Có nút lưu danh sách và bàn thử A/B.
+  Chức năng dùng chuột thật theo tọa độ màn hình, nên giữ cửa sổ đích đúng vị
+  trí. Auto Click và Anti-AFK tạm dừng nhau khi bắt đầu để tránh tranh focus.
+  Mở lại tool không tự chạy click.
+
 - Anti-AFK khi rời máy có ESC hai lần: cách nhau 400 ms, hoặc 5/10 giây để xem
   menu rõ hơn. Tool chờ máy rảnh 30 giây, đổi focus ngắn rồi trả lại. Khi bạn
   thao tác, tool nhường; nếu mới gửi một ESC thì client đó tạm dừng để bạn

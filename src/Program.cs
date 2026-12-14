@@ -84,6 +84,15 @@ internal static class Program
         AppShortcuts.InitializeTaskbar();
         LabTheme.LoadPreference();
         ApplicationConfiguration.Initialize();
+        if (args.Length == 1 && args[0] == "--click-lab")
+        {
+            // Temporary manual test host: no Roblox session guard or login data.
+            using var lab = new Form { Text = "Multi Lab · thử Auto Click", ClientSize = new(1180, 720), MinimumSize = new(1000, 640), Padding = new(20), BackColor = LabTheme.Background };
+            var panel = new AutoClickPanel(store: new ClickPlanStore(Path.Combine(Path.GetTempPath(), "MultiLabClickLab-" + Guid.NewGuid().ToString("N"), "points.json")));
+            lab.Controls.Add(panel); bool done = false, finishing = false;
+            lab.FormClosing += async (_, e) => { if (done) return; e.Cancel = true; if (finishing) return; finishing = true; await panel.ShutdownAsync(); done = true; lab.BeginInvoke(() => lab.Close()); };
+            UiRendering.BufferTree(lab); Application.Run(lab); return 0;
+        }
         if (args.Length == 1 && args[0] == "--afk-esc-trial")
         {
             using var trialGate = new Mutex(true, "Local\\MultiLabEscTrial-" + System.Diagnostics.Process.GetCurrentProcess().SessionId, out bool trialCreated);
@@ -105,6 +114,7 @@ internal static class Program
             "--memory" => AppPage.Resources,
             "--accounts" => AppPage.Accounts,
             "--settings" => AppPage.Settings,
+            "--auto-click" => AppPage.AutoClick,
             _ => AppPage.Main
         };
         string instanceName = AppActivation.InstanceName;
@@ -116,7 +126,7 @@ internal static class Program
         }
         try
         {
-            string initialPage = request switch { AppPage.Resources => "resources", AppPage.Accounts => "accounts", AppPage.Settings => "settings", _ => "overview" };
+            string initialPage = request switch { AppPage.AutoClick => "click", AppPage.Resources => "resources", AppPage.Accounts => "accounts", AppPage.Settings => "settings", _ => "overview" };
             using var form = new MainForm(initialPage: initialPage);
             using var activation = new AppActivation(form, form.ActivatePage);
             if (request is AppPage.Afk or AppPage.BackgroundAfk) form.Shown += (_, _) => form.ActivatePage(request);

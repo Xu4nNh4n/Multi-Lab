@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace RobloxMultiLab;
 
-internal enum AppPage { Main, Afk, BackgroundAfk, Resources, Accounts, Settings }
+internal enum AppPage { Main, Afk, BackgroundAfk, Resources, Accounts, Settings, AutoClick }
 
 // Local signals only navigate the app. They never start input, authenticate,
 // or change the Roblox guard. Only a checkbox + explicit Start can enable AFK.

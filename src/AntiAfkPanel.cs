@@ -37,6 +37,7 @@ internal sealed class AntiAfkPanel : UserControl
     CancellationTokenSource? cancellation;
     bool enabled, busy, closing, resourcesDisposed;
     public event Action? HideRequested;
+    internal event Action? Starting;
     internal bool IsRunning => enabled;
     internal bool IsBackground => background;
 
@@ -181,6 +182,7 @@ internal sealed class AntiAfkPanel : UserControl
         if (background && focusAudit?.Available != true) { status.Text = "Chưa theo dõi được sự kiện foreground; không bắt đầu thử."; return; }
         var selected = clients.CheckedItems.Cast<ListViewItem>().Select(r => (ClientWindowTarget)r.Tag!).ToArray();
         if (selected.Length == 0) { status.Text = "Chọn ít nhất một client trong bảng."; return; }
+        Starting?.Invoke();
         cancellation?.Dispose(); cancellation = new(); due.Clear();
         foregroundProtocol = variants.SelectedIndex switch { 1 => AfkProtocol.F13, 2 => AfkProtocol.EscapeDoublePreview5s, 3 => AfkProtocol.EscapeDoublePreview10s, _ => AfkProtocol.EscapeDouble };
         foreach (var target in selected) due[(target.Pid, target.StartTicks)] = 0;

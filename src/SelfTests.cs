@@ -26,7 +26,7 @@ internal static class SelfTests
         };
         int failures = 0;
         var all = tests.Concat(GameInputTests.All).Concat(PerformanceTests.All).Concat(GameLibraryTests.All).Concat(NativeClientTests.All).Concat(GuestSessionTests.All).Concat(WindowUiTests.All).Concat(AntiAfkTests.All).Concat(BackgroundAfkTests.All).Concat(AfkIntegrationTests.All).Concat(ResourceLimitTests.All).Concat(NetworkTests.All).Concat(MemoryLimitTests.All).Concat(GuardLifetimeTests.All).Concat(NativeVaultTests.All).Concat(AppearanceTests.All).Concat(RenderingTests.All).ToArray();
-        all = all.Concat(EscAfkTests.All).ToArray();
+        all = all.Concat(EscAfkTests.All).Concat(AutoClickTests.All).ToArray();
         foreach (var test in all)
         {
             try { test.Run(); results.Add("PASS " + test.Name); }
