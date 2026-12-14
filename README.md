@@ -16,8 +16,8 @@ Bản dành cho Windows 64-bit, không cần cài .NET riêng. Tải về rồi 
 - **Anti-AFK:** chạy trong tool, mặc định tắt và cần bạn chủ động bật.
 
 Nếu muốn thử nhiều client, bật phiên trong Thiết lập trước khi mở Roblox đầu tiên,
-rồi dùng **Thêm cửa sổ**. Chế độ mặc định **RoALT · giữ tên Event bằng Mutex**
-giữ chỗ tên Event và nút Thêm cửa sổ khóa hai file đăng nhập chung, để thử mở
+rồi dùng **Thêm cửa sổ**. Chế độ mặc định giữ chỗ tên Event bằng Mutex;
+nút Thêm cửa sổ khóa hai file đăng nhập chung để thử mở
 Roblox ở màn hình chưa đăng nhập. Bạn tự đăng nhập trong Roblox; chọn acc trong
 kho chỉ hỗ trợ sao chép thông tin. Muốn mở bằng phiên native đang lưu, dùng
 **Mở bằng phiên đã lưu** trước khi mở cửa sổ trống.
@@ -25,7 +25,7 @@ kho chỉ hỗ trợ sao chép thông tin. Muốn mở bằng phiên native đan
 Thử trực tiếp ngày 13/12/2026 trên Roblox 0.750.0.7502041: client đầu vẫn ở
 Home với account hiện tại, client thứ hai hiện **Create Account / Sign In**.
 Đây là phép thử mở cửa sổ ngắn; chưa xác nhận hai account vào game, phiên lâu
-hoặc reconnect. Không chạy RoALT hay phần mềm multi-client bên ngoài.
+hoặc reconnect. Phép thử không dùng phần mềm multi-client bên ngoài.
 
 Khi tool đang giữ phiên nhiều cửa sổ, hãy để tool chạy trong khay cho đến khi
 kết thúc các game. Dừng hoặc cập nhật tool giữa phiên có thể làm Roblox tự đóng
