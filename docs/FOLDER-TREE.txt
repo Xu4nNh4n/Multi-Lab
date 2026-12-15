@@ -116,6 +116,7 @@ roblox-multi-winforms/
 │   │   ├── Forms/
 │   │   │   ├── AfkTrialForm.cs
 │   │   │   ├── BackgroundWorkPad.cs
+│   │   │   ├── CloseAllClientsDialog.cs
 │   │   │   ├── CookieImportForm.cs
 │   │   │   ├── GameLibraryForm.cs
 │   │   │   ├── MainForm.cs

@@ -6,7 +6,8 @@ using Microsoft.Win32.SafeHandles;
 namespace RobloxMultiLab;
 
 // Scheduling APIs only: no process memory writes, suspension, injection or kill-on-close.
-internal sealed class ClientResourceLimits(Action<string>? log = null) : IDisposable
+internal sealed class ClientResourceLimits(Action<string>? log = null,
+    Func<SafeProcessHandle, ClientResourceLimits.PowerQuery>? powerReader = null) : IDisposable
 {
     readonly Dictionary<(int Pid, long Start), Entry> entries = [];
     readonly HashSet<(int Pid, long Start)> protectedClients = [];
@@ -19,7 +20,8 @@ internal sealed class ClientResourceLimits(Action<string>? log = null) : IDispos
     }
     [StructLayout(LayoutKind.Sequential)] internal struct CpuRate { public uint Flags, Rate; }
     [StructLayout(LayoutKind.Sequential)] internal struct Power { public uint Version, Control, State; }
-    internal readonly record struct Snapshot(uint Priority, nuint Affinity, Power Power, bool PowerKnown);
+    internal readonly record struct PowerQuery(Power Value, bool Known, int Error);
+    internal readonly record struct Snapshot(uint Priority, nuint Affinity, Power Power, bool PowerKnown, int PowerError = 0);
     sealed class Entry(SafeProcessHandle process, Snapshot original, nuint system) : IDisposable
     {
         public SafeProcessHandle Process { get; } = process;
@@ -28,6 +30,7 @@ internal sealed class ClientResourceLimits(Action<string>? log = null) : IDispos
         public JobHandle? Job;
         public ResourceLimitOptions Options;
         public bool GlobalOverride;
+        public bool EcoSkipped;
         public void Dispose() { Job?.Dispose(); Process.Dispose(); }
     }
     const uint Query = 0x1000, SetInfo = 0x0200, SetQuota = 0x0100, Terminate = 1, Synchronize = 0x100000;
@@ -68,13 +71,19 @@ internal sealed class ClientResourceLimits(Action<string>? log = null) : IDispos
         }
         catch { handle.Dispose(); throw; }
     }
-    static Snapshot Read(SafeProcessHandle process, out nuint system)
+    static Snapshot Read(SafeProcessHandle process, out nuint system,
+        Func<SafeProcessHandle, PowerQuery>? queryPower = null)
     {
         uint priority = GetPriorityClass(process); Require(priority != 0);
         Require(GetProcessAffinityMask(process, out nuint own, out system));
+        var power = queryPower == null ? ReadPower(process) : queryPower(process);
+        return new(priority, own, power.Value, power.Known, power.Known ? 0 : power.Error);
+    }
+    static PowerQuery ReadPower(SafeProcessHandle process)
+    {
         var power = new Power { Version = 1 };
         bool known = GetProcessInformation(process, 4, ref power, 12);
-        return new(priority, own, power, known);
+        return new(power, known, known ? 0 : Marshal.GetLastWin32Error());
     }
     internal static nuint PickCores(nuint allowed, int count)
     {
@@ -119,11 +128,16 @@ internal sealed class ClientResourceLimits(Action<string>? log = null) : IDispos
         if (!entries.TryGetValue(key, out var entry))
         {
             var handle = Open(row, SetInfo | SetQuota | Terminate, fixture);
-            try { var original = Read(handle, out var system); entry = new(handle, original, system); entries.Add(key, entry); }
+            try { var original = Read(handle, out var system, powerReader); entry = new(handle, original, system); entries.Add(key, entry); }
             catch { handle.Dispose(); throw; }
         }
-        var before = Read(entry.Process, out _); var old = entry.Options;
-        if (options.Efficiency && !entry.Original.PowerKnown) throw new InvalidOperationException("Windows chưa cho đọc trạng thái EcoQoS; chưa thay giới hạn.");
+        var before = Read(entry.Process, out _, powerReader); var old = entry.Options;
+        // Without a baseline, never write PowerThrottling or claim Eco was disabled.
+        // The independent CPU/working-set limits still have their own read-back and undo.
+        bool skipEco = !entry.Original.PowerKnown;
+        if (options.Efficiency && !skipEco && !before.PowerKnown)
+            throw new InvalidOperationException($"Windows chưa cho đọc lại EcoQoS đang quản lý (code={before.PowerError}); chưa thay giới hạn.");
+        var effective = skipEco ? options with { Efficiency = false } : options;
         if (options.LogicalCores != 0 && GetActiveProcessorGroupCount() > 1)
             throw new InvalidOperationException("Máy có nhiều nhóm CPU; để Luồng = 0. Bản này chưa hỗ trợ chọn luồng qua nhiều nhóm.");
         nuint mask = PickCores(entry.Original.Affinity, options.LogicalCores);
@@ -137,18 +151,19 @@ internal sealed class ClientResourceLimits(Action<string>? log = null) : IDispos
             }
             else if (entry.Job != null) Cap(entry.Job, options.CpuPercent);
             if (mask != 0) Require(SetProcessAffinityMask(entry.Process, mask));
-            Require(SetPriorityClass(entry.Process, options.Efficiency ? 0x4000u : entry.Original.Priority));
+            Require(SetPriorityClass(entry.Process, effective.Efficiency ? 0x4000u : entry.Original.Priority));
             if (entry.Original.PowerKnown)
             {
-                var power = options.Efficiency ? new Power { Version = 1, Control = entry.Original.Power.Control | 1, State = entry.Original.Power.State | 1 } : entry.Original.Power;
+                var power = effective.Efficiency ? new Power { Version = 1, Control = entry.Original.Power.Control | 1, State = entry.Original.Power.State | 1 } : entry.Original.Power;
                 Require(SetProcessInformation(entry.Process, 4, ref power, 12));
             }
-            var after = Read(entry.Process, out _);
-            if (after.Affinity != mask || (options.Efficiency && (!after.PowerKnown || (after.Power.Control & after.Power.State & 1) == 0)))
+            var after = Read(entry.Process, out _, powerReader);
+            if (after.Affinity != mask || (effective.Efficiency && (!after.PowerKnown || (after.Power.Control & after.Power.State & 1) == 0)))
                 throw new InvalidOperationException("Windows chưa xác nhận CPU/Eco/luồng như yêu cầu.");
             _ = memory.Apply(row, options.WorkingSetMiB, fixture);
-            entry.Options = options;
+            entry.Options = effective;
             entry.GlobalOverride = includeProtected;
+            entry.EcoSkipped = skipEco;
         }
         catch (Exception error)
         {
@@ -156,7 +171,9 @@ internal sealed class ClientResourceLimits(Action<string>? log = null) : IDispos
             catch (Exception rollback) { throw new AggregateException("Áp dụng chưa xong và hoàn tác cũng có lỗi.", error, rollback); }
             throw;
         }
-        return $"PID {row.Pid}: {options}. Windows đã nhận và đọc lại trạng thái.";
+        if (skipEco) log?.Invoke($"ECO_SKIPPED pid={row.Pid} code={entry.Original.PowerError}");
+        return $"PID {row.Pid}: {effective.Describe(skipEco)}. Windows đã nhận và đọc lại CPU/luồng/RAM." +
+            (skipEco ? $" Cảnh báo: không đọc được EcoQoS (Windows code={entry.Original.PowerError}); đã bỏ qua riêng Eco và giữ nguyên trạng thái đó." : "");
     }
     public string Restore(PerformanceRow row)
     {
@@ -165,14 +182,16 @@ internal sealed class ClientResourceLimits(Action<string>? log = null) : IDispos
         _ = memory.Restore(row);
         entry.Options = default;
         entry.GlobalOverride = false;
+        entry.EcoSkipped = false;
         return $"PID {row.Pid}: đã trả CPU/Eco/luồng về trạng thái trước khi tool sửa.";
     }
     public string Summary(PerformanceRow row)
     {
         entries.TryGetValue((row.Pid, row.StartTicks), out var entry);
-        if (IsProtected(row)) return entry?.GlobalOverride == true ? "MAIN · cấu hình chung · " + entry.Options : "MAIN · bảo vệ thao tác riêng";
-        return entry != null && entry.Options != default ? entry.Options.ToString() : "Không có";
+        if (IsProtected(row)) return entry?.GlobalOverride == true ? "MAIN · cấu hình chung · " + entry.Options.Describe(entry.EcoSkipped) : "MAIN · bảo vệ thao tác riêng";
+        return entry != null && (entry.Options != default || entry.EcoSkipped) ? entry.Options.Describe(entry.EcoSkipped) : "Không có";
     }
+    public bool HasWarning(PerformanceRow row) => entries.TryGetValue((row.Pid, row.StartTicks), out var entry) && entry.EcoSkipped;
     public bool IsProtected(PerformanceRow row) => protectedClients.Contains((row.Pid, row.StartTicks));
     public string Protect(PerformanceRow row, bool protect) => ProtectChecked(row, protect, false);
     internal string ProtectChecked(PerformanceRow row, bool protect, bool fixture)
@@ -197,7 +216,7 @@ internal sealed class ClientResourceLimits(Action<string>? log = null) : IDispos
         var after = ProcessMemoryMetrics.Read(row.Pid, row.StartTicks);
         return $"PID {row.Pid}: dọn working set một lần, RAM tổng {before?.ResidentMiB:F0} → {after?.ResidentMiB:F0} MiB; commit {before?.CommitMiB:F0} → {after?.CommitMiB:F0} MiB. RAM có thể tăng lại khi game dùng.";
     }
-    internal Snapshot Inspect(PerformanceRow row) => Read(entries[(row.Pid, row.StartTicks)].Process, out _);
+    internal Snapshot Inspect(PerformanceRow row) => Read(entries[(row.Pid, row.StartTicks)].Process, out _, powerReader);
     internal CpuRate InspectCpu(PerformanceRow row)
     {
         var job = entries[(row.Pid, row.StartTicks)].Job ?? throw new InvalidOperationException("No owned job");

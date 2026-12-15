@@ -10,9 +10,38 @@ internal static class RenderingTests
         ("Startup target page is selected before first shown event", StartupPage),
         ("Anti-AFK list refresh performs no redraw mutation for unchanged rows and keeps checks and selection", StableAfkList),
         ("Lazily constructed anti-AFK containers and native list receive buffering before first show", LazyAfkBuffers),
-        ("Light motion stops its UI timer when hidden or disabled and settles pending transitions", MotionLifecycle)
+        ("Light motion stops its UI timer when hidden or disabled and settles pending transitions", MotionLifecycle),
+        ("Themed close-all confirmation defaults to cancel, shows the count, and accepts only its explicit close action", CloseConfirmation)
     ];
     static void Check(bool value, string why) { if (!value) throw new InvalidOperationException(why); }
+    static void CloseConfirmation()
+    {
+        bool original = LabTheme.IsLight;
+        try
+        {
+            foreach (bool light in new[] { false, true })
+            {
+                LabTheme.SetLight(light);
+                int count = light ? 7 : 1;
+                using var dialog = new CloseAllClientsDialog(count);
+                var controls = Descendants(dialog).ToArray();
+                var cancel = controls.OfType<LabButton>().Single(button => button.Text == "Hủy");
+                var close = controls.OfType<LabButton>().Single(button => button.Text == "Đóng tất cả");
+                Check(dialog.AcceptButton == cancel && dialog.CancelButton == cancel && close.Destructive, "default key could confirm termination or destructive action lost its visual role");
+                Check(controls.OfType<Label>().Any(label => label.Text == count.ToString()) && dialog.BackColor == LabTheme.Background, "client count or theme was not applied");
+                using var timeout = new System.Windows.Forms.Timer { Interval = 2500 };
+                timeout.Tick += (_, _) => dialog.DialogResult = DialogResult.Abort;
+                dialog.Shown += (_, _) => dialog.BeginInvoke(() =>
+                {
+                    if (light) close.PerformClick();
+                    else typeof(Form).GetMethod("ProcessDialogKey", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(dialog, [Keys.Return]);
+                });
+                timeout.Start(); var result = dialog.ShowDialog(); timeout.Stop();
+                Check(result == (light ? DialogResult.OK : DialogResult.Cancel), "confirmation did not distinguish an explicit close from the safe default Enter action");
+            }
+        }
+        finally { LabTheme.SetLight(original); }
+    }
     static void MotionLifecycle()
     {
         using var form = new Form { ShowInTaskbar = false, Size = new(240, 160) };

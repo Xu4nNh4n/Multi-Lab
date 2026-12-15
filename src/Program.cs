@@ -99,6 +99,12 @@ internal static class Program
         AppShortcuts.InitializeTaskbar();
         LabTheme.LoadPreference();
         ApplicationConfiguration.Initialize();
+        if (args.Length == 1 && args[0] == "--preview-close-all")
+        {
+            // Visual preview only. No client enumeration or process termination.
+            using var dialog = new CloseAllClientsDialog(3, preview: true);
+            dialog.ShowDialog(); return 0;
+        }
         if (args.Length == 1 && args[0] == "--click-lab")
         {
             // Temporary manual test host: no Roblox session guard or login data.

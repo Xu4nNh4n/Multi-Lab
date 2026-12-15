@@ -14,6 +14,10 @@ Bản dành cho Windows 64-bit, không cần cài .NET riêng. Tải về rồi 
   ẩn dưới khay. **Đóng tất cả client** kết thúc các tiến trình client trong phiên
   Windows hiện tại, có xác nhận trước khi thực hiện; các game sẽ thoát ngay.
 - **Hiệu năng:** chọn cấu hình CPU, Eco và RAM cho client.
+  Nếu Windows không cho đọc EcoQoS từ đầu, tool giữ nguyên Eco và vẫn thử áp
+  CPU/RAM, báo cảnh báo cùng mã lỗi Windows. Mỗi giới hạn được đọc lại để
+  xác nhận. RAM vật lý (working set) khác với bộ nhớ cấp phát; số cấp phát
+  vẫn có thể lớn dù RAM vật lý đã giảm. FPS lưu cho lần mở Roblox mới.
 - **Kho tài khoản:** **Thêm tài khoản** bằng cookie của chính bạn.
   Tự dán `.ROBLOSECURITY` của bạn để kiểm tra account và lưu bằng mã hóa Windows DPAPI.
   Chọn account rồi bấm **Đăng nhập** khi cần; mở tool hoặc chọn acc không tự mở game.

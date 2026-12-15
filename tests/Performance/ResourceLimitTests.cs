@@ -8,6 +8,8 @@ internal static class ResourceLimitTests
     public static readonly (string Name, Action Run)[] All =
     [
         ("CPU job, EcoQoS and affinity apply/read-back/restore on an owned worker without terminating it", NativeLimits),
+        ("Unreadable EcoQoS preserves power state while CPU and RAM apply, read back and restore on an owned worker", UnreadableEco),
+        ("An unreadable owned Eco state still refuses further changes when its earlier baseline was known", LostEcoRead),
         ("FPS startup preferences preserve unrelated fields and user edits during undo", GraphicsUndo),
         ("FPS repeated changes keep the first baseline and reject invalid XML or range", GraphicsValidation),
         ("Light and dark themes update existing controls with readable colors and keep preview read-only", Themes),
@@ -85,6 +87,67 @@ internal static class ResourceLimitTests
         }
         finally { stop.Set(); worker.WaitForExit(5000); }
     }
+    static void WithOwnedRamWorker(Action<Process, PerformanceRow> action)
+    {
+        string name = "Local\\MultiLabEcoFallbackTest-" + Guid.NewGuid().ToString("N");
+        using var ready = new EventWaitHandle(false, EventResetMode.ManualReset, name + "-ready");
+        using var stop = new EventWaitHandle(false, EventResetMode.ManualReset, name + "-stop");
+        var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden };
+        foreach (string arg in new[] { "--memory-fixture", name + "-ready", name + "-stop" }) start.ArgumentList.Add(arg);
+        using var worker = Process.Start(start)!;
+        try
+        {
+            Check(ready.WaitOne(10000), "Eco worker not ready");
+            action(worker, new(worker.Id, worker.StartTime.ToUniversalTime().Ticks, 0, 0, 0, 0));
+        }
+        finally { stop.Set(); worker.WaitForExit(5000); }
+    }
+    static void UnreadableEco() => WithOwnedRamWorker((worker, row) =>
+    {
+        var original = ClientResourceLimits.ReadFixture(row);
+        using var memory = new ClientMemoryLimits(); var originalRam = memory.Inspect(row, true);
+        foreach (int error in new[] { 87, 5 })
+        {
+            using var limits = new ClientResourceLimits(powerReader: _ => new(new() { Version = 1 }, false, error));
+            long clock = 0; int applies = 0;
+            var policy = new AllClientPerformance((client, options) => { applies++; return limits.ApplyChecked(client, options, true); },
+                (_, _) => { }, _ => { }, () => clock, hasWarning: limits.HasWarning);
+            var result = policy.Activate(new("VPS", new(15, true, 1, 200), 15, true), [row]);
+            Check(result.Applied == 1 && result.Failed == 0 && result.Warnings == 1, "Eco fallback hid a warning or blocked CPU/RAM");
+            Check(result.Message.Contains("code=" + error) && result.Message.Contains("cảnh báo 1"), "Windows failure code or batch warning was lost");
+            var actual = ClientResourceLimits.ReadFixture(row); var cap = limits.InspectCpu(row);
+            Check(cap.Flags == 5 && cap.Rate == 1500 && actual.Affinity == ClientResourceLimits.PickCores(original.Affinity, 1), "CPU/affinity not applied independently");
+            Check(actual.Power.Equals(original.Power) && actual.Priority == original.Priority, "unknown Eco state or priority was overwritten");
+            var ram = memory.Inspect(row, true);
+            Check(ram.Maximum == 200 * 1048576 && (ram.Flags & 4) != 0, "RAM ceiling was not applied independently");
+            Check(limits.HasWarning(row) && limits.Summary(row).Contains("Eco bỏ qua") && !limits.Summary(row).Contains("Eco bật"), "summary claimed Eco success");
+            clock = 30000; Check(policy.Refresh([row]) == null && applies == 1, "successful fallback was retried as a client failure");
+            bool stale = false;
+            try { limits.ApplyChecked(row with { StartTicks = row.StartTicks + 1 }, new(25, true, 0, 160), true); }
+            catch (InvalidOperationException) { stale = true; }
+            Check(stale && memory.Inspect(row, true).Same(ram) && limits.InspectCpu(row).Rate == 1500, "fallback bypassed process identity checks");
+            limits.Restore(row);
+            Check(!limits.HasWarning(row) && limits.InspectCpu(row).Flags == 0 && ClientResourceLimits.ReadFixture(row) == original && memory.Inspect(row, true).Same(originalRam), "fallback restore changed power or left caps behind");
+            limits.ApplyChecked(row, new(10, true, 1, 200), true);
+            using var observer = limits.ObserveJob(row); limits.Dispose();
+            Check(ClientResourceLimits.ReadCpu(observer).Flags == 0 && ClientResourceLimits.ReadFixture(row) == original && memory.Inspect(row, true).Same(originalRam) && !worker.HasExited,
+                "disposal left fallback caps active or terminated the worker");
+        }
+    });
+    static void LostEcoRead() => WithOwnedRamWorker((worker, row) =>
+    {
+        bool fail = false; var original = ClientResourceLimits.ReadFixture(row);
+        using var limits = new ClientResourceLimits(powerReader: _ => fail
+            ? new(new() { Version = 1 }, false, 5)
+            : new(original.Power, true, 0));
+        // No Eco mutation: simulate a later query failing after an established baseline.
+        limits.ApplyChecked(row, new(15, false, 0), true); fail = true;
+        bool refused = false;
+        try { limits.ApplyChecked(row, new(5, true, 1), true); } catch (InvalidOperationException) { refused = true; }
+        Check(refused && limits.InspectCpu(row).Rate == 1500 && ClientResourceLimits.ReadFixture(row) == original && !worker.HasExited,
+            "a lost owned baseline was treated as an untouched unsupported Eco state");
+        limits.Restore(row);
+    });
     const string Xml = "<roblox><Item class='UserGameSettings'><Properties><int name='FramerateCap'>144</int><int name='GraphicsQualityLevel'>9</int><token name='SavedQualityLevel'>5</token><float name='MasterVolume'>0.7</float></Properties></Item></roblox>";
     static void WithFiles(Action<string, GraphicsSettings> run)
     {

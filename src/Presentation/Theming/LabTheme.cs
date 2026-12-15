@@ -91,6 +91,8 @@ internal sealed class LabButton : Button
     Point rippleCenter;
     public bool Primary { get; }
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal bool Destructive { get; set; }
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     internal bool Selected
     {
         get => selected;
@@ -160,11 +162,12 @@ internal sealed class LabButton : Button
     {
         OnPaintBackground(e);
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        Color fill = !Enabled ? LabTheme.Surface : Primary ? LabTheme.Accent : UiMotion.Blend(LabTheme.Surface, LabTheme.AccentDim, selectedAmount);
+        Color actionAccent = Destructive ? LabTheme.Error : LabTheme.Accent;
+        Color fill = !Enabled ? LabTheme.Surface : Primary ? actionAccent : UiMotion.Blend(LabTheme.Surface, LabTheme.AccentDim, selectedAmount);
         if (Enabled)
         {
-            fill = UiMotion.Blend(fill, Primary ? ControlPaint.Light(LabTheme.Accent, .08f) : LabTheme.Raised, hoverAmount);
-            fill = UiMotion.Blend(fill, Primary ? ControlPaint.Dark(LabTheme.Accent, .06f) : ControlPaint.Dark(LabTheme.Raised, .06f), pressAmount);
+            fill = UiMotion.Blend(fill, Primary ? ControlPaint.Light(actionAccent, .08f) : LabTheme.Raised, hoverAmount);
+            fill = UiMotion.Blend(fill, Primary ? ControlPaint.Dark(actionAccent, .06f) : ControlPaint.Dark(LabTheme.Raised, .06f), pressAmount);
         }
         using var path = LabTheme.Rounded(new Rectangle(1, 1, Math.Max(1, Width - 3), Math.Max(1, Height - 3)), Math.Min(LabTheme.ButtonCorner, Height / 2 - 2));
         using var brush = new SolidBrush(fill); e.Graphics.FillPath(brush, path);

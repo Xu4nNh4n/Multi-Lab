@@ -620,7 +620,8 @@ internal sealed class MainForm : Form
         try { targets = ClientClosing.Snapshot(); }
         catch (Exception) { Toast("Chưa đọc được danh sách client. Không gửi yêu cầu đóng."); return; }
         if (targets.Length == 0) { Toast("Không có tiến trình client Roblox để kết thúc."); return; }
-        if (MessageBox.Show(this, $"Kết thúc hẳn {targets.Length} tiến trình client Roblox, gồm client đang ẩn dưới khay?\nCác client này sẽ thoát game ngay.", "Đóng tất cả client", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+        using (var confirmation = new CloseAllClientsDialog(targets.Length))
+            if (confirmation.ShowDialog(this) != DialogResult.OK) return;
         closingClients = true; closeAllClients.Enabled = false; var token = operationLifetime.Token;
         try
         {

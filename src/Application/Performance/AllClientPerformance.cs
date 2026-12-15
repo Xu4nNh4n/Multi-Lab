@@ -1,7 +1,7 @@
 namespace RobloxMultiLab;
 
 internal sealed record GlobalPerformanceProfile(string Name, ResourceLimitOptions Limits, int Fps, bool LowestQuality);
-internal sealed record PerformanceBatch(int Attempted, int Applied, int Failed, string Message, int Restored = 0);
+internal sealed record PerformanceBatch(int Attempted, int Applied, int Failed, string Message, int Restored = 0, int Warnings = 0);
 
 // A profile is activated only by a user action. Opening the app merely previews
 // a draft. Retrying a new client's transient failure is bounded and independent.
@@ -11,7 +11,8 @@ internal sealed class AllClientPerformance(
     Action<string> log,
     Func<long>? clock = null,
     Func<PerformanceRow, bool>? isMain = null,
-    Func<PerformanceRow, string>? restoreMain = null)
+    Func<PerformanceRow, string>? restoreMain = null,
+    Func<PerformanceRow, bool>? hasWarning = null)
 {
     sealed record Attempt(int Count, long RetryAt, bool Applied, bool Main);
     readonly Dictionary<(int Pid, long Start), Attempt> attempts = [];
@@ -26,7 +27,7 @@ internal sealed class AllClientPerformance(
         saveGraphics(profile.Fps, profile.LowestQuality);
         Active = profile; SecondaryOnly = false; attempts.Clear();
         var batch = ApplyPending(clients.ToArray());
-        string message = $"Cấu hình chung {profile.Name}: CPU/Eco/RAM đã áp {batch.Applied}/{batch.Attempted} client, gồm MAIN; lỗi {batch.Failed}. " +
+        string message = $"Cấu hình chung {profile.Name}: đã xử lý {batch.Applied}/{batch.Attempted} client, gồm MAIN; lỗi {batch.Failed}; cảnh báo {batch.Warnings}. Xem trạng thái CPU/Eco/RAM từng PID bên dưới. " +
             $"Đã lưu {profile.Fps} FPS cho lần mở mới. FPS client đang chạy chưa đổi; không tự khởi động lại game. " +
             (batch.Attempted == 0 ? "Đang chờ client mới. " : "Client mới trong phiên tool sẽ tự nhận CPU/Eco/RAM. ") + batch.Message;
         return batch with { Message = message };
@@ -38,7 +39,7 @@ internal sealed class AllClientPerformance(
         var live = clients.ToArray();
         Active = profile; SecondaryOnly = true; attempts.Clear();
         var batch = ApplyPending(live);
-        string message = $"Client phụ · {profile.Name}: đã áp CPU/Eco/RAM cho {batch.Applied} client phụ, trả {batch.Restored} MAIN về trạng thái ban đầu; lỗi {batch.Failed}. " +
+        string message = $"Client phụ · {profile.Name}: đã xử lý {batch.Applied} client phụ, trả {batch.Restored} MAIN về trạng thái ban đầu; lỗi {batch.Failed}; cảnh báo {batch.Warnings}. Xem trạng thái CPU/Eco/RAM từng PID bên dưới. " +
             "Client phụ mới tự nhận CPU/Eco/RAM; MAIN được bỏ qua. FPS đã lưu được giữ nguyên, không khởi động lại game. " +
             (!live.Any(row => isMain(row)) ? "Chưa có MAIN được đánh dấu trong các client hiện tại. Chọn đúng client và dùng Thao tác → Đặt MAIN. " : "") + batch.Message;
         return batch with { Message = message };
@@ -57,7 +58,7 @@ internal sealed class AllClientPerformance(
     PerformanceBatch ApplyPending(PerformanceRow[] clients)
     {
         var profile = Active ?? throw new InvalidOperationException("No global profile");
-        int total = 0, applied = 0, failed = 0, restored = 0; var messages = new List<string>();
+        int total = 0, applied = 0, failed = 0, restored = 0, warnings = 0; var messages = new List<string>();
         foreach (var row in clients.OrderByDescending(Main))
         {
             long at = now(); if (!Pending(row, at)) continue;
@@ -68,7 +69,7 @@ internal sealed class AllClientPerformance(
             {
                 string line;
                 if (main) { line = restoreMain!(row); restored++; }
-                else { line = apply(row, profile.Limits); applied++; }
+                else { line = apply(row, profile.Limits); applied++; if (hasWarning?.Invoke(row) == true) warnings++; }
                 attempts[key] = new(count, 0, true, main);
                 log((main ? "SECONDARY_MAIN_RESTORED" : "GLOBAL_LIMIT_APPLIED") + " pid=" + row.Pid + " profile=" + profile.Name); messages.Add(line);
             }
@@ -79,7 +80,7 @@ internal sealed class AllClientPerformance(
                 messages.Add($"PID {row.Pid}: {(main ? "chưa trả MAIN về ban đầu" : "chưa áp được")} ({ex.Message})." + (count < 3 ? " Sẽ thử lại, tối đa 3 lượt." : " Đã dừng thử lại; bạn có thể áp lại thủ công."));
             }
         }
-        return new(total, applied, failed, string.Join(Environment.NewLine, messages), restored);
+        return new(total, applied, failed, string.Join(Environment.NewLine, messages), restored, warnings);
     }
     public void Stop() { Active = null; SecondaryOnly = false; attempts.Clear(); }
 }

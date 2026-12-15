@@ -35,7 +35,7 @@ internal sealed class ResourceToolsPanel : UserControl
         this.allClients = allClients; this.preview = preview;
         this.global = global ?? new AllClientPerformance(limiter.ApplyGlobal,
             (fps, lowest) => GraphicsSettings.ForCurrentUser().Apply(fps, lowest), log,
-            isMain: limiter.IsProtected, restoreMain: limiter.Restore);
+            isMain: limiter.IsProtected, restoreMain: limiter.Restore, hasWarning: limiter.HasWarning);
         Dock = DockStyle.Fill; BackColor = LabTheme.Background;
         var scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true, Margin = Padding.Empty };
         var root = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, RowCount = 7, Margin = Padding.Empty };
@@ -76,13 +76,13 @@ internal sealed class ResourceToolsPanel : UserControl
         }
         void OnEach(Func<PerformanceRow, string> action)
         {
-            var output = new List<string>(); int failed = 0;
+            var output = new List<string>(); int failed = 0, warnings = 0;
             foreach (var row in RequireTargets())
             {
-                try { string line = action(row); output.Add(line); log(line); }
+                try { string line = action(row); output.Add(line); log(line); if (limiter.HasWarning(row)) warnings++; }
                 catch (Exception ex) { failed++; output.Add($"PID {row.Pid}: {ex.Message}"); log("LIMIT_FAILED pid=" + row.Pid + " type=" + ex.GetType().Name); }
             }
-            result.ForeColor = failed == 0 ? LabTheme.Success : LabTheme.Amber; result.Text = string.Join(Environment.NewLine, output);
+            result.ForeColor = failed == 0 && warnings == 0 ? LabTheme.Success : LabTheme.Amber; result.Text = string.Join(Environment.NewLine, output);
         }
         var apply = LabTheme.Button("Áp dụng tất cả", true, 184); apply.AccessibleName = "Áp dụng tất cả"; apply.Enabled = !preview;
         targets.SelectedIndexChanged += (_, _) => apply.AccessibleName = apply.Text = (targets.SelectedItem as TargetChoice)?.Kind == 3 ? "Áp dụng tất cả" : "Áp dụng CPU / Eco";
@@ -192,7 +192,7 @@ internal sealed class ResourceToolsPanel : UserControl
     }
     void ShowBatch(PerformanceBatch batch)
     {
-        result.ForeColor = batch.Failed == 0 ? LabTheme.Success : LabTheme.Amber;
+        result.ForeColor = batch.Failed == 0 && batch.Warnings == 0 ? LabTheme.Success : LabTheme.Amber;
         result.Text = batch.Message;
     }
     static void SetChoice(ComboBox combo, LabNumericUpDown custom, int value)
